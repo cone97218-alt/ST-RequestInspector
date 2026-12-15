@@ -1,7 +1,7 @@
-// ST-RequestInspector Bundle | build f40ef227 | 2026-12-15T22:58:05.671Z
+// ST-RequestInspector Bundle | build 989c6a31 | 2026-12-15T23:04:51.587Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'f40ef227';
+  const BUILD_HASH = '989c6a31';
 
 // === src/constants.js ===
 const SCRIPT_ID = 'st-request-inspector';
@@ -819,6 +819,7 @@ function emptyRow(id, path) {
     origin: null,
     change: null,
     category: 'other',
+    sourceMeta: null,
   };
 }
 
@@ -916,7 +917,18 @@ function buildMessage(context, side, index, message, note) {
     if (!chat) placed = true;
     else if (piece.messageId !== undefined) chatIds.push(piece.messageId);
     return {
-      row: { ...d.row, origin: pieceOrigin(piece), category: info.category },
+      row: {
+        ...d.row,
+        origin: pieceOrigin(piece),
+        category: info.category,
+        sourceMeta: {
+          type: piece.type,
+          identifier: piece.identifier,
+          messageId: piece.messageId,
+          depth: piece.depth,
+          attached: (piece.attached || []).map((a) => a.identifier),
+        },
+      },
       unit: `${ref.source}:${ref.piece}`,
       unitTokens: info.tokens,
     };
@@ -1779,6 +1791,178 @@ function searchJsonTree(value, needle) {
   return { keep, count };
 }
 
+// === src/core/locator.js ===
+function normalizeProbe(text) {
+  return String(text || '').replace(/\s+/g, ' ').trim();
+}
+
+function getPromptManagerEl(identifier) {
+  if (!identifier) return null;
+  try {
+    const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(identifier) : identifier.replace(/"/g, '\\"');
+    return doc.querySelector(`#completion_prompt_manager_list [data-pm-identifier="${escaped}"]`);
+  } catch {
+    return null;
+  }
+}
+
+function findChatFloorByText(text) {
+  const probe = normalizeProbe(text);
+  if (probe.length < 8) return null;
+  const snippet = probe.slice(0, 60);
+  const nodes = doc.querySelectorAll('#chat .mes');
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const mes = nodes[i];
+    const body = normalizeProbe(mes.querySelector('.mes_text')?.textContent || '');
+    if (body && (body.includes(snippet) || (body.length >= 8 && probe.includes(body.slice(0, 60))))) {
+      const idAttr = mes.getAttribute('mesid');
+      if (idAttr !== null) return Number(idAttr);
+    }
+  }
+  return null;
+}
+
+async function inspectRowSource(row) {
+  const meta = row?.sourceMeta || null;
+  const text = row?.body?.kind === 'text' ? row.body.text : '';
+  const result = {
+    type: meta?.type || 'unknown',
+    typeLabel: '未标记来源（历史记录）',
+    name: row?.name || '未命名段落',
+    detail: row?.note || '',
+    identifier: meta?.identifier || '',
+    messageId: meta?.messageId,
+    depth: meta?.depth,
+    path: row?.path || null,
+    worldRef: null,
+    canJumpChat: false,
+    canJumpPrompt: false,
+    canJumpWorld: false,
+  };
+
+  if (meta?.type === 'chat') {
+    result.typeLabel = '聊天记录楼层';
+    result.canJumpChat = meta.messageId !== undefined;
+  } else if (meta?.type === 'prompt') {
+    result.typeLabel = '预设条目（Prompt Manager）';
+    result.canJumpPrompt = Boolean(meta.identifier);
+  } else if (meta?.type === 'extension') {
+    const isWorld = String(meta.identifier || '').startsWith('customDepthWI') || row?.name === '世界书';
+    result.typeLabel = isWorld ? '世界书条目（World Info）' : '扩展注入提示词';
+  }
+
+  // 如果来自世界书，或历史记录中尝试匹配最近激活的世界书条目
+  const wiApi = host.__TAURITAVERN__?.api?.worldInfo;
+  if (wiApi && typeof wiApi.getLastActivation === 'function') {
+    try {
+      const batch = await wiApi.getLastActivation();
+      const entries = batch?.entries || [];
+      if (entries.length > 0) {
+        const matched = entries.find((e) => (
+          (result.name && e.displayName && result.name.includes(e.displayName))
+          || (text && e.displayName && text.includes(e.displayName))
+        ));
+        if (matched) {
+          result.worldRef = { world: matched.world, uid: matched.uid };
+          result.canJumpWorld = typeof wiApi.openEntry === 'function';
+          if (result.type === 'unknown' || result.type === 'extension') {
+            result.typeLabel = '世界书条目（World Info）';
+            result.detail = [result.detail, `世界书：${matched.world} · ${matched.displayName}`].filter(Boolean).join(' · ');
+          }
+        }
+      }
+    } catch {}
+  }
+
+  // 历史记录没有 sourceMeta 时，反查当前聊天楼层
+  if (result.type === 'unknown' && text) {
+    const floorId = findChatFloorByText(text);
+    if (floorId !== null) {
+      result.type = 'chat';
+      result.typeLabel = '聊天记录楼层（智能匹配）';
+      result.messageId = floorId;
+      result.name = `聊天 #${floorId}`;
+      result.canJumpChat = true;
+    }
+  }
+
+  if (result.type === 'prompt' && result.identifier) {
+    result.canJumpPrompt = Boolean(getPromptManagerEl(result.identifier) || doc.getElementById('rightNavDrawerIcon'));
+  }
+
+  return result;
+}
+
+function flashElement(el) {
+  if (!el) return;
+  try {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const prevOutline = el.style.outline;
+    const prevOffset = el.style.outlineOffset;
+    const prevTransition = el.style.transition;
+    el.style.transition = 'outline 220ms ease';
+    el.style.outline = '3px solid #38bdf8';
+    el.style.outlineOffset = '3px';
+    host.setTimeout(() => {
+      el.style.outline = prevOutline;
+      el.style.outlineOffset = prevOffset;
+      el.style.transition = prevTransition;
+    }, 2600);
+  } catch {}
+}
+
+function jumpToChatFloor(messageId) {
+  if (messageId === undefined || messageId === null) return false;
+  const mes = doc.querySelector(`#chat .mes[mesid="${messageId}"]`);
+  if (!mes) {
+    notify('warning', `当前聊天窗口中未找到第 #${messageId} 楼（可能已切换聊天或被折叠隐藏）`);
+    return false;
+  }
+  flashElement(mes);
+  notify('info', `已定位到聊天第 #${messageId} 楼`);
+  return true;
+}
+
+async function jumpToWorldEntry(worldRef) {
+  const wiApi = host.__TAURITAVERN__?.api?.worldInfo;
+  if (!wiApi || typeof wiApi.openEntry !== 'function' || !worldRef) {
+    notify('warning', '当前环境不支持直接打开该世界书条目');
+    return false;
+  }
+  try {
+    const res = await wiApi.openEntry(worldRef);
+    if (res?.opened) {
+      notify('info', `已打开世界书条目：${worldRef.world}`);
+      return true;
+    }
+  } catch {}
+  notify('warning', '未能打开对应世界书条目');
+  return false;
+}
+
+function jumpToPromptEntry(identifier) {
+  if (!identifier) return false;
+  // 若预设抽屉未打开，尝试点开左侧第一个预设图标（#left-nav-panel / #ai-config-button）
+  let item = getPromptManagerEl(identifier);
+  if (!item) {
+    const btn = doc.querySelector('#ai-config-button, .drawer-icon[data-target="left-nav-panel"]');
+    if (btn && typeof btn.click === 'function') btn.click();
+    host.setTimeout(() => {
+      const delayed = getPromptManagerEl(identifier);
+      if (delayed) {
+        flashElement(delayed);
+        notify('info', '已在预设列表中高亮该条目');
+      } else {
+        notify('info', `预设条目标识：${identifier}（请在预设列表中查找）`);
+      }
+    }, 250);
+    return true;
+  }
+  flashElement(item);
+  notify('info', '已在预设列表中高亮该条目');
+  return true;
+}
+
 // === src/hot-reload.js ===
 let reloadInFlight = false;
 
@@ -1962,6 +2146,18 @@ const STYLES_CSS = `
 #st-ri-overlay *::before,
 #st-ri-overlay *::after {
   box-sizing: border-box;
+}
+
+/* 强力免疫酒馆及第三方主题的全局 button 样式污染 */
+#st-ri-overlay button {
+  margin: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  box-shadow: none;
+  text-shadow: none !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
 }
 
 #st-ri-overlay i.fa-regular {
@@ -2826,25 +3022,28 @@ const STYLES_CSS = `
 
 .ri-row-trigger {
   width: 100%;
-  appearance: none;
-  border: none;
-  background: transparent;
   color: inherit;
-  padding: 10px 12px;
+  padding: 11px 13px;
   text-align: left;
   cursor: pointer;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
+  user-select: none;
   transition: background 120ms ease;
 }
 
-.ri-row-trigger:hover {
+.ri-row-trigger.is-static {
+  cursor: default;
+}
+
+.ri-row-trigger:not(.is-static):hover {
   background: var(--ri-surface-hover);
 }
 
 .ri-row-chevron {
   width: 14px;
+  margin-top: 3px;
   color: var(--ri-text-dim);
   font-size: 11px;
   transition: transform 140ms ease;
@@ -3061,9 +3260,6 @@ const STYLES_CSS = `
 
 .ri-fold-trigger {
   width: 100%;
-  appearance: none;
-  border: none;
-  background: transparent;
   color: var(--ri-text-sub);
   padding: 10px 14px;
   display: flex;
@@ -3071,8 +3267,18 @@ const STYLES_CSS = `
   justify-content: space-between;
   gap: 10px;
   cursor: pointer;
+  user-select: none;
   font-size: 12.5px;
   text-align: left;
+}
+
+.ri-fold-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
 }
 
 .ri-fold-trigger:hover {
@@ -3299,10 +3505,98 @@ const STYLES_CSS = `
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 14px;
+  padding: 9px 14px;
   background: var(--ri-surface-2);
   border-bottom: 1px solid var(--ri-border);
   font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 120ms ease;
+}
+
+.ri-reader-block-head:hover {
+  background: var(--ri-surface-hover);
+}
+
+.ri-reader-block.is-collapsed .ri-reader-block-head {
+  border-bottom: none;
+}
+
+.ri-reader-chev {
+  font-size: 10.5px;
+  color: var(--ri-text-dim);
+  width: 12px;
+  text-align: center;
+}
+
+.ri-reader-collapsed-preview {
+  padding: 8px 14px 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ri-text-dim);
+  border-top: 1px dashed var(--ri-border);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ri-reader-collapsed-preview:hover {
+  color: var(--ri-text-sub);
+}
+
+/* --- Source Locator Modal --- */
+.ri-locator-card {
+  width: min(500px, 100%);
+  background: var(--ri-bg);
+  border: 1px solid var(--ri-border-strong);
+  border-radius: 16px;
+  box-shadow: var(--ri-shadow);
+  overflow: hidden;
+}
+
+.ri-locator-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ri-locator-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--ri-surface);
+  border: 1px solid var(--ri-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+}
+
+.ri-locator-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ri-locator-k {
+  color: var(--ri-text-dim);
+  flex-shrink: 0;
+}
+
+.ri-locator-v {
+  color: var(--ri-text);
+  font-weight: 600;
+  text-align: right;
+  word-break: break-all;
+}
+
+.ri-locator-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
 }
 
 .ri-reader-idx {
@@ -3435,7 +3729,6 @@ function rowToReaderHtml(row, needle) {
   const tokenHtml = row.tokens !== null && row.tokens !== undefined
     ? `<span class="ri-token-pill">${formatCount(row.tokens)} tok</span>`
     : '';
-  const hasHeader = Boolean(row.name || row.note || tagsHtml || tokenHtml);
 
   let contentHtml = '';
   if (!b) {
@@ -3453,34 +3746,47 @@ function rowToReaderHtml(row, needle) {
 
   return `
     <div class="ri-reader-seg">
-      ${hasHeader ? `
-        <div class="ri-reader-seg-head">
-          <div class="ri-reader-seg-meta">
-            ${row.name ? `<span class="ri-reader-seg-name">${escapeHtml(row.name)}</span>` : ''}
-            ${row.note ? `<span class="ri-row-note">${escapeHtml(row.note)}</span>` : ''}
-            ${tagsHtml}
-          </div>
-          <div class="ri-reader-seg-right">
-            ${tokenHtml}
-            <button type="button" class="ri-mini-btn" data-ri-copy-row="${escapeHtml(row.id)}" title="复制此段"><i class="fa-regular fa-copy"></i></button>
-          </div>
+      <div class="ri-reader-seg-head">
+        <div class="ri-reader-seg-meta">
+          ${row.name ? `<span class="ri-reader-seg-name">${escapeHtml(row.name)}</span>` : ''}
+          ${row.note ? `<span class="ri-row-note">${escapeHtml(row.note)}</span>` : ''}
+          ${tagsHtml}
         </div>
-      ` : ''}
+        <div class="ri-reader-seg-right">
+          ${tokenHtml}
+          <button type="button" class="ri-mini-btn" data-ri-locate-row="${escapeHtml(row.id)}" title="查看来源并定位">
+            <i class="fa-solid fa-location-crosshairs"></i> 定位
+          </button>
+          <button type="button" class="ri-mini-btn" data-ri-copy-row="${escapeHtml(row.id)}" title="复制此段">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
+      </div>
       ${contentHtml}
     </div>
   `;
 }
 
-function messageToReaderHtml(message, index, needle) {
+function summarizeMessage(message) {
+  const names = message.rows.map((r) => r.name).filter(Boolean);
+  const firstText = message.rows.map((r) => r.lead || (r.body?.kind === 'text' ? firstLine(r.body.text, 90) : '')).find(Boolean) || '';
+  const prefix = names.length > 0 ? `[${names.slice(0, 2).join(' / ')}${names.length > 2 ? '…' : ''}] ` : '';
+  return clip(`${prefix}${firstText}`, 110);
+}
+
+function messageToReaderHtml(message, index, { needle, collapsedSet }) {
   const roleMeta = getRoleMeta(message.role);
+  const isCollapsed = collapsedSet.has(message.id);
   const tokenHtml = message.tokens !== null && message.tokens !== undefined
     ? `<span class="ri-token-pill">${formatCount(message.tokens)} tok</span>`
     : '';
+  const summary = isCollapsed ? summarizeMessage(message) : '';
 
   return `
-    <article class="ri-reader-block" data-tone="${roleMeta.tone}">
-      <div class="ri-reader-block-head">
+    <article class="ri-reader-block${isCollapsed ? ' is-collapsed' : ''}" data-tone="${roleMeta.tone}">
+      <div class="ri-reader-block-head" role="button" tabindex="0" data-ri-reader-toggle="${escapeHtml(message.id)}">
         <span class="ri-role-tag">
+          <i class="fa-solid fa-chevron-${isCollapsed ? 'right' : 'down'} ri-reader-chev"></i>
           <span class="ri-reader-idx">#${index + 1}</span>
           <i class="fa-solid ${roleMeta.icon}"></i>
           <span>${escapeHtml(roleMeta.label)}</span>
@@ -3490,27 +3796,34 @@ function messageToReaderHtml(message, index, needle) {
           ${tokenHtml}
         </span>
       </div>
-      <div class="ri-reader-block-body">
-        ${message.rows.map((r) => rowToReaderHtml(r, needle)).join('')}
-      </div>
+      ${isCollapsed
+        ? (summary ? `<div class="ri-reader-collapsed-preview" role="button" tabindex="0" data-ri-reader-toggle="${escapeHtml(message.id)}">${highlightNeedleHtml(summary, needle)}</div>` : '')
+        : `<div class="ri-reader-block-body">${message.rows.map((r) => rowToReaderHtml(r, needle)).join('')}</div>`}
     </article>
   `;
 }
 
-function renderReaderView(outline, { needle }) {
+function allReaderBlockIds(outline) {
+  const ids = new Set();
+  for (const m of requestMessages(outline)) ids.add(m.id);
+  for (const m of (outline.response?.messages || [])) ids.add(m.id);
+  return ids;
+}
+
+function renderReaderView(outline, state) {
   const messages = requestMessages(outline);
   const parts = [];
 
   parts.push(`
     <div class="ri-section-title">
-      <span class="ri-section-title-left"><i class="fa-solid fa-book-open"></i> 完整发送内容（按实际发送顺序 · 共 ${messages.length} 段）</span>
+      <span class="ri-section-title-left"><i class="fa-solid fa-book-open"></i> 完整发送内容（共 ${messages.length} 段 · 点击任意标题可折叠）</span>
     </div>
   `);
 
   if (messages.length === 0) {
     parts.push(`<div class="ri-empty"><i class="fa-solid fa-magnifying-glass"></i><span>没有可阅读的发送内容</span></div>`);
   } else {
-    parts.push(`<div class="ri-reader-stream">${messages.map((m, i) => messageToReaderHtml(m, i, needle)).join('')}</div>`);
+    parts.push(`<div class="ri-reader-stream">${messages.map((m, i) => messageToReaderHtml(m, i, state)).join('')}</div>`);
   }
 
   if (outline.response && outline.response.messages.length > 0) {
@@ -3521,7 +3834,7 @@ function renderReaderView(outline, { needle }) {
         ${finish ? `<span class="ri-badge is-ok">${escapeHtml(finish)}</span>` : ''}
       </div>
       <div class="ri-reader-stream">
-        ${outline.response.messages.map((m, i) => messageToReaderHtml(m, i, needle)).join('')}
+        ${outline.response.messages.map((m, i) => messageToReaderHtml(m, i, state)).join('')}
       </div>
     `);
   }
@@ -3635,12 +3948,13 @@ function renderRowBody(row, state) {
   const { needle, fullSet } = state;
 
   const toolbarBtns = [];
+  toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-locate-row="${escapeHtml(row.id)}"><i class="fa-solid fa-location-crosshairs"></i> 定位</button>`);
   if (b.kind === 'text' || b.kind === 'json') {
     toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-copy-row="${escapeHtml(row.id)}"><i class="fa-regular fa-copy"></i> 复制</button>`);
     toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-view-row="${escapeHtml(row.id)}"><i class="fa-solid fa-expand"></i> 全屏</button>`);
   }
   if (row.path) {
-    toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-reveal="${escapeHtml(row.path)}"><i class="fa-solid fa-code"></i> 定位</button>`);
+    toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-reveal="${escapeHtml(row.path)}"><i class="fa-solid fa-code"></i> 报文</button>`);
   }
   const bar = toolbarBtns.length > 0 ? `<div class="ri-row-body-bar">${toolbarBtns.join('')}</div>` : '';
 
@@ -3699,7 +4013,7 @@ function renderRow(row, state) {
   const isCodeBody = row.body && (row.body.kind === 'json' || row.body.kind === 'diff' || row.body.kind === 'tool');
   return `
     <div class="ri-row${isOpen ? ' is-open' : ''}"${changeAttr}>
-      <button type="button" class="ri-row-trigger" ${canOpen ? `data-ri-toggle="${escapeHtml(row.id)}"` : 'disabled'}>
+      <div class="ri-row-trigger${canOpen ? '' : ' is-static'}" ${canOpen ? `role="button" tabindex="0" data-ri-toggle="${escapeHtml(row.id)}"` : ''}>
         <span class="ri-row-chevron">${canOpen ? '<i class="fa-solid fa-chevron-right"></i>' : '<i class="fa-solid fa-minus" style="opacity:.35"></i>'}</span>
         <div class="ri-row-main">
           ${(row.name || row.note || tagsHtml) ? `
@@ -3715,7 +4029,7 @@ function renderRow(row, state) {
           ${renderChangePill(row.change)}
           ${tokenHtml}
         </div>
-      </button>
+      </div>
       ${isOpen && canOpen ? `<div class="ri-row-body${isCodeBody ? ' is-code-body' : ''}">${renderRowBody(row, state)}</div>` : ''}
     </div>
   `;
@@ -3756,15 +4070,15 @@ function renderFoldCard(fold, state) {
 
   return `
     <div class="ri-fold">
-      <button type="button" class="ri-fold-trigger" data-ri-toggle="${escapeHtml(fold.id)}">
-        <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;">
-          <i class="fa-solid fa-chevron-${isOpen ? 'down' : 'right'}" style="font-size:11px;opacity:.7;"></i>
+      <div class="ri-fold-trigger" role="button" tabindex="0" data-ri-toggle="${escapeHtml(fold.id)}">
+        <span class="ri-fold-left">
+          <i class="fa-solid fa-chevron-${isOpen ? 'down' : 'right'}" style="font-size:11px;opacity:.7;flex-shrink:0;"></i>
           ${changeIcon}
-          <strong style="color:var(--ri-text);font-weight:600;">${escapeHtml(fold.label)}</strong>
+          <strong style="color:var(--ri-text);font-weight:600;flex-shrink:0;">${escapeHtml(fold.label)}</strong>
           ${fold.note ? `<span class="ri-row-note" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(fold.note)}</span>` : ''}
         </span>
         ${tokenHtml}
-      </button>
+      </div>
       ${isOpen ? `<div class="ri-fold-body">${fold.messages.map((m) => renderMessageCard(m, state)).join('')}</div>` : ''}
     </div>
   `;
@@ -4032,11 +4346,13 @@ const state = {
   rawState: null,
   baseState: null,
   expanded: new Set(),
+  readerCollapsed: new Set(),
   fullSet: new Set(),
   openJsonNodes: new Set(['req:$root', 'res:$root']),
   rowLookup: new Map(),
   loadSeq: 0,
   submodal: null, // { title, text, mono }
+  locatorModal: null, // source locator info object
 };
 
 function setNativeOpenCallback(fn) {
@@ -4123,6 +4439,7 @@ async function loadCurrentSubject() {
       if (seq !== state.loadSeq) return;
       const outline = buildOutline(assembled.preview.view, assembled.preview);
       state.expanded = defaultOpenRows(outline);
+      state.readerCollapsed = new Set();
       state.fullSet = new Set();
       state.subjectState = {
         status: 'ready',
@@ -4140,6 +4457,7 @@ async function loadCurrentSubject() {
       if (seq !== state.loadSeq) return;
       const outline = buildOutline(log.view, null);
       state.expanded = defaultOpenRows(outline);
+      state.readerCollapsed = new Set();
       state.fullSet = new Set();
       state.subjectState = { status: 'ready', value: { kind: 'log', log } };
     }
@@ -4286,7 +4604,11 @@ function renderHeroDashboard(subj, outline) {
   }
 
   let expandBtn = '';
-  if (state.mode === 'structure' || state.mode === 'compare') {
+  if (state.mode === 'read') {
+    const allIds = allReaderBlockIds(outline);
+    const allCollapsed = allIds.size > 0 && [...allIds].every((id) => state.readerCollapsed.has(id));
+    expandBtn = `<button type="button" class="ri-mini-btn" data-ri-reader-expand-all="1"><i class="fa-solid fa-${allCollapsed ? 'expand' : 'compress'}"></i> ${allCollapsed ? '全部展开' : '全部折叠'}</button>`;
+  } else if (state.mode === 'structure' || state.mode === 'compare') {
     const targetIds = state.mode === 'compare' ? changedRowIds(outline) : openableRowIds(outline);
     const allOpen = targetIds.size > 0 && [...targetIds].every((id) => state.expanded.has(id));
     expandBtn = `<button type="button" class="ri-mini-btn" data-ri-expand-all="1"><i class="fa-solid fa-${allOpen ? 'compress' : 'expand'}"></i> ${allOpen ? '全部收起' : '全部展开'}</button>`;
@@ -4364,7 +4686,7 @@ function buildBodyHtml() {
     if (needle) {
       parts.push(`<div class="ri-row-note">搜索「${escapeHtml(needle)}」命中 ${formatCount(filtered.count)} 项</div>`);
     }
-    parts.push(renderReaderView(filtered.outline, { needle }));
+    parts.push(renderReaderView(filtered.outline, { needle, collapsedSet: state.readerCollapsed }));
     return parts.join('');
   }
 
@@ -4521,6 +4843,35 @@ function buildSubbarHtml() {
 }
 
 function buildSubmodalHtml() {
+  if (state.locatorModal) {
+    const info = state.locatorModal;
+    return `
+      <div class="ri-submodal" data-ri-locator-backdrop="1">
+        <div class="ri-locator-card">
+          <div class="ri-submodal-head">
+            <span><i class="fa-solid fa-location-crosshairs" style="color:var(--ri-accent-text);margin-right:6px;"></i>提示词来源定位</span>
+            <button type="button" class="ri-icon-btn is-close" data-ri-locator-close="1" title="关闭"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div class="ri-locator-body">
+            <div class="ri-locator-rows">
+              <div class="ri-locator-item"><span class="ri-locator-k">来源类型</span><span class="ri-locator-v">${escapeHtml(info.typeLabel)}</span></div>
+              <div class="ri-locator-item"><span class="ri-locator-k">条目名称</span><span class="ri-locator-v">${escapeHtml(info.name)}</span></div>
+              ${info.detail ? `<div class="ri-locator-item"><span class="ri-locator-k">附加信息</span><span class="ri-locator-v">${escapeHtml(info.detail)}</span></div>` : ''}
+              ${info.identifier ? `<div class="ri-locator-item"><span class="ri-locator-k">原始标识</span><span class="ri-locator-v" style="font-family:monospace;">${escapeHtml(info.identifier)}</span></div>` : ''}
+              ${info.depth !== undefined ? `<div class="ri-locator-item"><span class="ri-locator-k">注入深度</span><span class="ri-locator-v">深度 ${info.depth}</span></div>` : ''}
+              ${info.path ? `<div class="ri-locator-item"><span class="ri-locator-k">报文路径</span><span class="ri-locator-v" style="font-family:monospace;">${escapeHtml(info.path)}</span></div>` : ''}
+            </div>
+            <div class="ri-locator-actions">
+              ${info.canJumpChat ? `<button type="button" class="ri-pill-btn" data-ri-jump="chat"><i class="fa-solid fa-comments"></i> 跳到聊天楼层</button>` : ''}
+              ${info.canJumpWorld ? `<button type="button" class="ri-pill-btn" data-ri-jump="world"><i class="fa-solid fa-book"></i> 打开世界书条目</button>` : ''}
+              ${info.canJumpPrompt ? `<button type="button" class="ri-pill-btn" data-ri-jump="prompt"><i class="fa-solid fa-sliders"></i> 定位到预设条目</button>` : ''}
+              ${info.path ? `<button type="button" class="ri-pill-btn" data-ri-jump="payload"><i class="fa-solid fa-code"></i> 在报文中查看</button>` : ''}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
   if (!state.submodal) return '';
   return `
     <div class="ri-submodal" data-ri-submodal-backdrop="1">
@@ -4700,6 +5051,73 @@ function bindOverlayEvents() {
 
     if (target.closest('[data-ri-close]')) {
       closeInspector();
+      return;
+    }
+
+    if (target.closest('[data-ri-locator-close]') || target.matches('[data-ri-locator-backdrop]')) {
+      state.locatorModal = null;
+      renderPanel();
+      return;
+    }
+
+    const jumpBtn = target.closest('[data-ri-jump]');
+    if (jumpBtn && state.locatorModal) {
+      const kind = jumpBtn.getAttribute('data-ri-jump');
+      const info = state.locatorModal;
+      state.locatorModal = null;
+      if (kind === 'payload' && info.path) {
+        const parts = info.path.split('/').filter(Boolean);
+        let acc = '';
+        state.openJsonNodes.add('req:$root');
+        for (const seg of parts) {
+          acc += `/${seg}`;
+          state.openJsonNodes.add(`req:${acc}`);
+        }
+        state.mode = 'payload';
+        savePrefs({ mode: 'payload' });
+        renderPanel();
+        if (state.selection.kind === 'log' && state.selection.id !== null) void loadRawForCurrentLog();
+      } else {
+        closeInspector();
+        if (kind === 'chat') jumpToChatFloor(info.messageId);
+        else if (kind === 'world') void jumpToWorldEntry(info.worldRef);
+        else if (kind === 'prompt') jumpToPromptEntry(info.identifier);
+      }
+      return;
+    }
+
+    const locateBtn = target.closest('[data-ri-locate-row]');
+    if (locateBtn) {
+      const row = state.rowLookup.get(locateBtn.getAttribute('data-ri-locate-row'));
+      if (row) {
+        inspectRowSource(row).then((info) => {
+          state.locatorModal = info;
+          renderPanel();
+        }).catch((err) => notify('error', `来源定位失败：${formatError(err)}`));
+      }
+      return;
+    }
+
+    const readerToggle = target.closest('[data-ri-reader-toggle]');
+    if (readerToggle) {
+      const id = readerToggle.getAttribute('data-ri-reader-toggle');
+      if (id) {
+        if (state.readerCollapsed.has(id)) state.readerCollapsed.delete(id);
+        else state.readerCollapsed.add(id);
+        renderBodyOnly();
+      }
+      return;
+    }
+
+    if (target.closest('[data-ri-reader-expand-all]')) {
+      const subj = getCurrentSubject();
+      if (!subj) return;
+      const preview = subj.kind === 'preview' ? subj.preview : null;
+      const record = preview || subj.log;
+      const allIds = allReaderBlockIds(buildOutline(record.view, preview));
+      const allCollapsed = allIds.size > 0 && [...allIds].every((id) => state.readerCollapsed.has(id));
+      state.readerCollapsed = allCollapsed ? new Set() : allIds;
+      renderBodyOnly();
       return;
     }
 
@@ -4955,7 +5373,10 @@ function bindOverlayEvents() {
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      if (state.submodal) {
+      if (state.locatorModal) {
+        state.locatorModal = null;
+        renderPanel();
+      } else if (state.submodal) {
         state.submodal = null;
         renderPanel();
       } else {

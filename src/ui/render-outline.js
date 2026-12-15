@@ -116,12 +116,13 @@ function renderRowBody(row, state) {
   const { needle, fullSet } = state;
 
   const toolbarBtns = [];
+  toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-locate-row="${escapeHtml(row.id)}"><i class="fa-solid fa-location-crosshairs"></i> 定位</button>`);
   if (b.kind === 'text' || b.kind === 'json') {
     toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-copy-row="${escapeHtml(row.id)}"><i class="fa-regular fa-copy"></i> 复制</button>`);
     toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-view-row="${escapeHtml(row.id)}"><i class="fa-solid fa-expand"></i> 全屏</button>`);
   }
   if (row.path) {
-    toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-reveal="${escapeHtml(row.path)}"><i class="fa-solid fa-code"></i> 定位</button>`);
+    toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-reveal="${escapeHtml(row.path)}"><i class="fa-solid fa-code"></i> 报文</button>`);
   }
   const bar = toolbarBtns.length > 0 ? `<div class="ri-row-body-bar">${toolbarBtns.join('')}</div>` : '';
 
@@ -180,7 +181,7 @@ function renderRow(row, state) {
   const isCodeBody = row.body && (row.body.kind === 'json' || row.body.kind === 'diff' || row.body.kind === 'tool');
   return `
     <div class="ri-row${isOpen ? ' is-open' : ''}"${changeAttr}>
-      <button type="button" class="ri-row-trigger" ${canOpen ? `data-ri-toggle="${escapeHtml(row.id)}"` : 'disabled'}>
+      <div class="ri-row-trigger${canOpen ? '' : ' is-static'}" ${canOpen ? `role="button" tabindex="0" data-ri-toggle="${escapeHtml(row.id)}"` : ''}>
         <span class="ri-row-chevron">${canOpen ? '<i class="fa-solid fa-chevron-right"></i>' : '<i class="fa-solid fa-minus" style="opacity:.35"></i>'}</span>
         <div class="ri-row-main">
           ${(row.name || row.note || tagsHtml) ? `
@@ -196,7 +197,7 @@ function renderRow(row, state) {
           ${renderChangePill(row.change)}
           ${tokenHtml}
         </div>
-      </button>
+      </div>
       ${isOpen && canOpen ? `<div class="ri-row-body${isCodeBody ? ' is-code-body' : ''}">${renderRowBody(row, state)}</div>` : ''}
     </div>
   `;
@@ -237,15 +238,15 @@ function renderFoldCard(fold, state) {
 
   return `
     <div class="ri-fold">
-      <button type="button" class="ri-fold-trigger" data-ri-toggle="${escapeHtml(fold.id)}">
-        <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;">
-          <i class="fa-solid fa-chevron-${isOpen ? 'down' : 'right'}" style="font-size:11px;opacity:.7;"></i>
+      <div class="ri-fold-trigger" role="button" tabindex="0" data-ri-toggle="${escapeHtml(fold.id)}">
+        <span class="ri-fold-left">
+          <i class="fa-solid fa-chevron-${isOpen ? 'down' : 'right'}" style="font-size:11px;opacity:.7;flex-shrink:0;"></i>
           ${changeIcon}
-          <strong style="color:var(--ri-text);font-weight:600;">${escapeHtml(fold.label)}</strong>
+          <strong style="color:var(--ri-text);font-weight:600;flex-shrink:0;">${escapeHtml(fold.label)}</strong>
           ${fold.note ? `<span class="ri-row-note" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(fold.note)}</span>` : ''}
         </span>
         ${tokenHtml}
-      </button>
+      </div>
       ${isOpen ? `<div class="ri-fold-body">${fold.messages.map((m) => renderMessageCard(m, state)).join('')}</div>` : ''}
     </div>
   `;

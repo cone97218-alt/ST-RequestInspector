@@ -28,9 +28,15 @@ import {
   openableRowIds,
 } from '../core/outline.js';
 import { baseOptions, compareRequests, nearestBase } from '../core/compare.js';
+import {
+  inspectRowSource,
+  jumpToChatFloor,
+  jumpToPromptEntry,
+  jumpToWorldEntry,
+} from '../core/locator.js';
 import { checkAndHotReload } from '../hot-reload.js';
 import { STYLES_CSS } from './styles.js';
-import { renderReaderView } from './render-reader.js';
+import { allReaderBlockIds, renderReaderView } from './render-reader.js';
 import { collectRowLookup, renderOutlineView } from './render-outline.js';
 import { renderPayloadView } from './render-payload.js';
 
@@ -58,11 +64,13 @@ const state = {
   rawState: null,
   baseState: null,
   expanded: new Set(),
+  readerCollapsed: new Set(),
   fullSet: new Set(),
   openJsonNodes: new Set(['req:$root', 'res:$root']),
   rowLookup: new Map(),
   loadSeq: 0,
   submodal: null, // { title, text, mono }
+  locatorModal: null, // source locator info object
 };
 
 export function setNativeOpenCallback(fn) {
@@ -149,6 +157,7 @@ async function loadCurrentSubject() {
       if (seq !== state.loadSeq) return;
       const outline = buildOutline(assembled.preview.view, assembled.preview);
       state.expanded = defaultOpenRows(outline);
+      state.readerCollapsed = new Set();
       state.fullSet = new Set();
       state.subjectState = {
         status: 'ready',
@@ -166,6 +175,7 @@ async function loadCurrentSubject() {
       if (seq !== state.loadSeq) return;
       const outline = buildOutline(log.view, null);
       state.expanded = defaultOpenRows(outline);
+      state.readerCollapsed = new Set();
       state.fullSet = new Set();
       state.subjectState = { status: 'ready', value: { kind: 'log', log } };
     }
@@ -312,7 +322,11 @@ function renderHeroDashboard(subj, outline) {
   }
 
   let expandBtn = '';
-  if (state.mode === 'structure' || state.mode === 'compare') {
+  if (state.mode === 'read') {
+    const allIds = allReaderBlockIds(outline);
+    const allCollapsed = allIds.size > 0 && [...allIds].every((id) => state.readerCollapsed.has(id));
+    expandBtn = `<button type="button" class="ri-mini-btn" data-ri-reader-expand-all="1"><i class="fa-solid fa-${allCollapsed ? 'expand' : 'compress'}"></i> ${allCollapsed ? '全部展开' : '全部折叠'}</button>`;
+  } else if (state.mode === 'structure' || state.mode === 'compare') {
     const targetIds = state.mode === 'compare' ? changedRowIds(outline) : openableRowIds(outline);
     const allOpen = targetIds.size > 0 && [...targetIds].every((id) => state.expanded.has(id));
     expandBtn = `<button type="button" class="ri-mini-btn" data-ri-expand-all="1"><i class="fa-solid fa-${allOpen ? 'compress' : 'expand'}"></i> ${allOpen ? '全部收起' : '全部展开'}</button>`;
@@ -390,7 +404,7 @@ function buildBodyHtml() {
     if (needle) {
       parts.push(`<div class="ri-row-note">搜索「${escapeHtml(needle)}」命中 ${formatCount(filtered.count)} 项</div>`);
     }
-    parts.push(renderReaderView(filtered.outline, { needle }));
+    parts.push(renderReaderView(filtered.outline, { needle, collapsedSet: state.readerCollapsed }));
     return parts.join('');
   }
 
@@ -547,6 +561,35 @@ function buildSubbarHtml() {
 }
 
 function buildSubmodalHtml() {
+  if (state.locatorModal) {
+    const info = state.locatorModal;
+    return `
+      <div class="ri-submodal" data-ri-locator-backdrop="1">
+        <div class="ri-locator-card">
+          <div class="ri-submodal-head">
+            <span><i class="fa-solid fa-location-crosshairs" style="color:var(--ri-accent-text);margin-right:6px;"></i>提示词来源定位</span>
+            <button type="button" class="ri-icon-btn is-close" data-ri-locator-close="1" title="关闭"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div class="ri-locator-body">
+            <div class="ri-locator-rows">
+              <div class="ri-locator-item"><span class="ri-locator-k">来源类型</span><span class="ri-locator-v">${escapeHtml(info.typeLabel)}</span></div>
+              <div class="ri-locator-item"><span class="ri-locator-k">条目名称</span><span class="ri-locator-v">${escapeHtml(info.name)}</span></div>
+              ${info.detail ? `<div class="ri-locator-item"><span class="ri-locator-k">附加信息</span><span class="ri-locator-v">${escapeHtml(info.detail)}</span></div>` : ''}
+              ${info.identifier ? `<div class="ri-locator-item"><span class="ri-locator-k">原始标识</span><span class="ri-locator-v" style="font-family:monospace;">${escapeHtml(info.identifier)}</span></div>` : ''}
+              ${info.depth !== undefined ? `<div class="ri-locator-item"><span class="ri-locator-k">注入深度</span><span class="ri-locator-v">深度 ${info.depth}</span></div>` : ''}
+              ${info.path ? `<div class="ri-locator-item"><span class="ri-locator-k">报文路径</span><span class="ri-locator-v" style="font-family:monospace;">${escapeHtml(info.path)}</span></div>` : ''}
+            </div>
+            <div class="ri-locator-actions">
+              ${info.canJumpChat ? `<button type="button" class="ri-pill-btn" data-ri-jump="chat"><i class="fa-solid fa-comments"></i> 跳到聊天楼层</button>` : ''}
+              ${info.canJumpWorld ? `<button type="button" class="ri-pill-btn" data-ri-jump="world"><i class="fa-solid fa-book"></i> 打开世界书条目</button>` : ''}
+              ${info.canJumpPrompt ? `<button type="button" class="ri-pill-btn" data-ri-jump="prompt"><i class="fa-solid fa-sliders"></i> 定位到预设条目</button>` : ''}
+              ${info.path ? `<button type="button" class="ri-pill-btn" data-ri-jump="payload"><i class="fa-solid fa-code"></i> 在报文中查看</button>` : ''}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
   if (!state.submodal) return '';
   return `
     <div class="ri-submodal" data-ri-submodal-backdrop="1">
@@ -726,6 +769,73 @@ function bindOverlayEvents() {
 
     if (target.closest('[data-ri-close]')) {
       closeInspector();
+      return;
+    }
+
+    if (target.closest('[data-ri-locator-close]') || target.matches('[data-ri-locator-backdrop]')) {
+      state.locatorModal = null;
+      renderPanel();
+      return;
+    }
+
+    const jumpBtn = target.closest('[data-ri-jump]');
+    if (jumpBtn && state.locatorModal) {
+      const kind = jumpBtn.getAttribute('data-ri-jump');
+      const info = state.locatorModal;
+      state.locatorModal = null;
+      if (kind === 'payload' && info.path) {
+        const parts = info.path.split('/').filter(Boolean);
+        let acc = '';
+        state.openJsonNodes.add('req:$root');
+        for (const seg of parts) {
+          acc += `/${seg}`;
+          state.openJsonNodes.add(`req:${acc}`);
+        }
+        state.mode = 'payload';
+        savePrefs({ mode: 'payload' });
+        renderPanel();
+        if (state.selection.kind === 'log' && state.selection.id !== null) void loadRawForCurrentLog();
+      } else {
+        closeInspector();
+        if (kind === 'chat') jumpToChatFloor(info.messageId);
+        else if (kind === 'world') void jumpToWorldEntry(info.worldRef);
+        else if (kind === 'prompt') jumpToPromptEntry(info.identifier);
+      }
+      return;
+    }
+
+    const locateBtn = target.closest('[data-ri-locate-row]');
+    if (locateBtn) {
+      const row = state.rowLookup.get(locateBtn.getAttribute('data-ri-locate-row'));
+      if (row) {
+        inspectRowSource(row).then((info) => {
+          state.locatorModal = info;
+          renderPanel();
+        }).catch((err) => notify('error', `来源定位失败：${formatError(err)}`));
+      }
+      return;
+    }
+
+    const readerToggle = target.closest('[data-ri-reader-toggle]');
+    if (readerToggle) {
+      const id = readerToggle.getAttribute('data-ri-reader-toggle');
+      if (id) {
+        if (state.readerCollapsed.has(id)) state.readerCollapsed.delete(id);
+        else state.readerCollapsed.add(id);
+        renderBodyOnly();
+      }
+      return;
+    }
+
+    if (target.closest('[data-ri-reader-expand-all]')) {
+      const subj = getCurrentSubject();
+      if (!subj) return;
+      const preview = subj.kind === 'preview' ? subj.preview : null;
+      const record = preview || subj.log;
+      const allIds = allReaderBlockIds(buildOutline(record.view, preview));
+      const allCollapsed = allIds.size > 0 && [...allIds].every((id) => state.readerCollapsed.has(id));
+      state.readerCollapsed = allCollapsed ? new Set() : allIds;
+      renderBodyOnly();
       return;
     }
 
@@ -981,7 +1091,10 @@ function bindOverlayEvents() {
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      if (state.submodal) {
+      if (state.locatorModal) {
+        state.locatorModal = null;
+        renderPanel();
+      } else if (state.submodal) {
         state.submodal = null;
         renderPanel();
       } else {

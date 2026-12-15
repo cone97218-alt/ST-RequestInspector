@@ -18,6 +18,7 @@ const MODULE_ORDER = [
   'src/core/outline.js',
   'src/core/compare.js',
   'src/core/json-tree.js',
+  'src/core/locator.js',
   'src/hot-reload.js',
   'src/ui/styles.js',
   'src/ui/render-reader.js',

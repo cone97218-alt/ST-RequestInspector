@@ -33,6 +33,18 @@ export const STYLES_CSS = `
   box-sizing: border-box;
 }
 
+/* 强力免疫酒馆及第三方主题的全局 button 样式污染 */
+#st-ri-overlay button {
+  margin: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  box-shadow: none;
+  text-shadow: none !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+
 #st-ri-overlay i.fa-regular {
   font-family: "Font Awesome 6 Free" !important;
   font-weight: 400 !important;
@@ -895,25 +907,28 @@ export const STYLES_CSS = `
 
 .ri-row-trigger {
   width: 100%;
-  appearance: none;
-  border: none;
-  background: transparent;
   color: inherit;
-  padding: 10px 12px;
+  padding: 11px 13px;
   text-align: left;
   cursor: pointer;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
+  user-select: none;
   transition: background 120ms ease;
 }
 
-.ri-row-trigger:hover {
+.ri-row-trigger.is-static {
+  cursor: default;
+}
+
+.ri-row-trigger:not(.is-static):hover {
   background: var(--ri-surface-hover);
 }
 
 .ri-row-chevron {
   width: 14px;
+  margin-top: 3px;
   color: var(--ri-text-dim);
   font-size: 11px;
   transition: transform 140ms ease;
@@ -1130,9 +1145,6 @@ export const STYLES_CSS = `
 
 .ri-fold-trigger {
   width: 100%;
-  appearance: none;
-  border: none;
-  background: transparent;
   color: var(--ri-text-sub);
   padding: 10px 14px;
   display: flex;
@@ -1140,8 +1152,18 @@ export const STYLES_CSS = `
   justify-content: space-between;
   gap: 10px;
   cursor: pointer;
+  user-select: none;
   font-size: 12.5px;
   text-align: left;
+}
+
+.ri-fold-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
 }
 
 .ri-fold-trigger:hover {
@@ -1368,10 +1390,98 @@ export const STYLES_CSS = `
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 14px;
+  padding: 9px 14px;
   background: var(--ri-surface-2);
   border-bottom: 1px solid var(--ri-border);
   font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 120ms ease;
+}
+
+.ri-reader-block-head:hover {
+  background: var(--ri-surface-hover);
+}
+
+.ri-reader-block.is-collapsed .ri-reader-block-head {
+  border-bottom: none;
+}
+
+.ri-reader-chev {
+  font-size: 10.5px;
+  color: var(--ri-text-dim);
+  width: 12px;
+  text-align: center;
+}
+
+.ri-reader-collapsed-preview {
+  padding: 8px 14px 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ri-text-dim);
+  border-top: 1px dashed var(--ri-border);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ri-reader-collapsed-preview:hover {
+  color: var(--ri-text-sub);
+}
+
+/* --- Source Locator Modal --- */
+.ri-locator-card {
+  width: min(500px, 100%);
+  background: var(--ri-bg);
+  border: 1px solid var(--ri-border-strong);
+  border-radius: 16px;
+  box-shadow: var(--ri-shadow);
+  overflow: hidden;
+}
+
+.ri-locator-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ri-locator-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--ri-surface);
+  border: 1px solid var(--ri-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+}
+
+.ri-locator-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ri-locator-k {
+  color: var(--ri-text-dim);
+  flex-shrink: 0;
+}
+
+.ri-locator-v {
+  color: var(--ri-text);
+  font-weight: 600;
+  text-align: right;
+  word-break: break-all;
+}
+
+.ri-locator-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
 }
 
 .ri-reader-idx {

@@ -27,6 +27,7 @@ export function emptyRow(id, path) {
     origin: null,
     change: null,
     category: 'other',
+    sourceMeta: null,
   };
 }
 
@@ -124,7 +125,18 @@ function buildMessage(context, side, index, message, note) {
     if (!chat) placed = true;
     else if (piece.messageId !== undefined) chatIds.push(piece.messageId);
     return {
-      row: { ...d.row, origin: pieceOrigin(piece), category: info.category },
+      row: {
+        ...d.row,
+        origin: pieceOrigin(piece),
+        category: info.category,
+        sourceMeta: {
+          type: piece.type,
+          identifier: piece.identifier,
+          messageId: piece.messageId,
+          depth: piece.depth,
+          attached: (piece.attached || []).map((a) => a.identifier),
+        },
+      },
       unit: `${ref.source}:${ref.piece}`,
       unitTokens: info.tokens,
     };
