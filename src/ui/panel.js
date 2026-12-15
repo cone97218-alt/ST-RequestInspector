@@ -325,11 +325,11 @@ function renderHeroDashboard(subj, outline) {
   if (state.mode === 'read') {
     const allIds = allReaderBlockIds(outline);
     const allCollapsed = allIds.size > 0 && [...allIds].every((id) => state.readerCollapsed.has(id));
-    expandBtn = `<button type="button" class="ri-mini-btn" data-ri-reader-expand-all="1"><i class="fa-solid fa-${allCollapsed ? 'expand' : 'compress'}"></i> ${allCollapsed ? '全部展开' : '全部折叠'}</button>`;
+    expandBtn = `<button type="button" class="ri-icon-btn" data-ri-reader-expand-all="1" title="${allCollapsed ? '全部展开' : '全部折叠'}" aria-label="${allCollapsed ? '全部展开' : '全部折叠'}"><i class="fa-solid fa-${allCollapsed ? 'angles-down' : 'angles-up'}"></i></button>`;
   } else if (state.mode === 'structure' || state.mode === 'compare') {
     const targetIds = state.mode === 'compare' ? changedRowIds(outline) : openableRowIds(outline);
     const allOpen = targetIds.size > 0 && [...targetIds].every((id) => state.expanded.has(id));
-    expandBtn = `<button type="button" class="ri-mini-btn" data-ri-expand-all="1"><i class="fa-solid fa-${allOpen ? 'compress' : 'expand'}"></i> ${allOpen ? '全部收起' : '全部展开'}</button>`;
+    expandBtn = `<button type="button" class="ri-icon-btn" data-ri-expand-all="1" title="${allOpen ? '全部收起' : '全部展开'}" aria-label="${allOpen ? '全部收起' : '全部展开'}"><i class="fa-solid fa-${allOpen ? 'angles-up' : 'angles-down'}"></i></button>`;
   }
 
   return `

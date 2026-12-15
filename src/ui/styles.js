@@ -36,6 +36,8 @@ export const STYLES_CSS = `
 /* 强力免疫酒馆及第三方主题的全局 button 样式污染 */
 #st-ri-overlay button {
   margin: 0 !important;
+  width: auto !important;
+  height: auto !important;
   min-width: 0 !important;
   min-height: 0 !important;
   max-width: none !important;
@@ -43,6 +45,7 @@ export const STYLES_CSS = `
   text-shadow: none !important;
   letter-spacing: normal !important;
   text-transform: none !important;
+  line-height: 1.25 !important;
 }
 
 #st-ri-overlay i.fa-regular {
@@ -330,20 +333,20 @@ export const STYLES_CSS = `
 
 .ri-seg-btn {
   appearance: none;
-  border: none;
+  border: none !important;
   background: transparent;
   color: var(--ri-text-sub);
-  font-size: 12.5px;
+  font-size: 12.5px !important;
   font-weight: 500;
-  padding: 5px 11px;
+  padding: 5px 11px !important;
   border-radius: 7px;
   cursor: pointer;
-  display: inline-flex;
+  display: inline-flex !important;
   align-items: center;
   justify-content: center;
   gap: 5px;
   transition: background 140ms ease, color 140ms ease;
-  white-space: nowrap;
+  white-space: nowrap !important;
   flex-shrink: 0;
 }
 
@@ -366,12 +369,13 @@ export const STYLES_CSS = `
   color: var(--ri-text-sub);
   font-size: 12.5px;
   font-weight: 500;
-  padding: 5px 24px 5px 10px;
+  padding: 5px 28px 5px 10px !important;
   border-radius: 7px;
   cursor: pointer;
   min-width: 0;
-  flex: 1 1 auto;
-  max-width: 280px;
+  width: 0;
+  flex: 1 1 0;
+  max-width: 100%;
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
@@ -396,20 +400,20 @@ export const STYLES_CSS = `
 
 .ri-icon-btn {
   appearance: none;
-  border: 1px solid var(--ri-border);
+  border: 1px solid var(--ri-border) !important;
   background: var(--ri-surface-2);
   color: var(--ri-text-sub);
-  height: 30px;
-  width: 30px;
-  padding: 0;
+  height: 30px !important;
+  width: 30px !important;
+  padding: 0 !important;
   border-radius: 8px;
   cursor: pointer;
-  display: inline-flex;
+  display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  font-size: 12.5px;
+  font-size: 12.5px !important;
   flex-shrink: 0;
-  white-space: nowrap;
+  white-space: nowrap !important;
   transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
@@ -539,18 +543,18 @@ export const STYLES_CSS = `
 
 .ri-pill-btn {
   appearance: none;
-  border: 1px solid var(--ri-border-strong);
+  border: 1px solid var(--ri-border-strong) !important;
   background: var(--ri-surface);
   color: var(--ri-text);
-  font-size: 12px;
+  font-size: 12px !important;
   font-weight: 500;
-  padding: 6px 11px;
+  padding: 6px 11px !important;
   border-radius: 8px;
   cursor: pointer;
-  display: inline-flex;
+  display: inline-flex !important;
   align-items: center;
   gap: 5px;
-  white-space: nowrap;
+  white-space: nowrap !important;
   flex-shrink: 0;
   transition: background 140ms ease, border-color 140ms ease;
 }
@@ -589,7 +593,13 @@ export const STYLES_CSS = `
   padding: 16px 18px 28px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
+}
+
+.ri-body > * {
+  flex-shrink: 0 !important;
+  min-width: 0;
+  max-width: 100%;
 }
 
 #st-ri-overlay[data-ri-scrollbar="hidden"] .ri-body {
@@ -714,22 +724,39 @@ export const STYLES_CSS = `
 /* --- Compare Bar --- */
 .ri-compare-bar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 10px 14px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
   background: var(--ri-surface);
   border: 1px solid var(--ri-border);
   border-radius: 12px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .ri-compare-pick {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   font-size: 12.5px;
   color: var(--ri-text-sub);
+}
+
+.ri-compare-pick > i,
+.ri-compare-pick > span {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.ri-compare-pick > select.ri-select {
+  flex: 1 1 0 !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
 }
 
 .ri-compare-stats {
@@ -854,6 +881,7 @@ export const STYLES_CSS = `
   border-left: 3.5px solid var(--ri-role-system);
   border-radius: 12px;
   overflow: hidden;
+  flex-shrink: 0;
   transition: border-color 140ms ease;
 }
 
@@ -1041,20 +1069,20 @@ export const STYLES_CSS = `
 
 .ri-mini-btn {
   appearance: none;
-  border: 1px solid var(--ri-border);
+  border: 1px solid var(--ri-border) !important;
   background: var(--ri-surface);
   color: var(--ri-text-sub);
-  font-size: 11.5px;
+  font-size: 11.5px !important;
   font-weight: 500;
-  padding: 4px 9px;
+  padding: 4px 8px !important;
   border-radius: 7px;
   cursor: pointer;
-  display: inline-flex;
+  display: inline-flex !important;
   align-items: center;
   gap: 4px;
-  white-space: nowrap;
+  white-space: nowrap !important;
   flex-shrink: 0;
-  line-height: 1.25;
+  line-height: 1.25 !important;
 }
 
 .ri-mini-btn:hover {
@@ -1141,6 +1169,7 @@ export const STYLES_CSS = `
   border: 1px dashed var(--ri-border-strong);
   border-radius: 12px;
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .ri-fold-trigger {
