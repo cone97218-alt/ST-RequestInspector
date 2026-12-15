@@ -400,8 +400,8 @@ export const STYLES_CSS = `
 
 .ri-icon-btn {
   appearance: none;
-  border: 1px solid var(--ri-border) !important;
-  background: var(--ri-surface-2);
+  border: none !important;
+  background: transparent;
   color: var(--ri-text-sub);
   height: 30px !important;
   width: 30px !important;
@@ -411,28 +411,25 @@ export const STYLES_CSS = `
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  font-size: 12.5px !important;
+  font-size: 13.5px !important;
   flex-shrink: 0;
   white-space: nowrap !important;
-  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+  transition: background 140ms ease, color 140ms ease;
 }
 
 .ri-icon-btn:hover {
   background: var(--ri-surface-hover);
   color: var(--ri-text);
-  border-color: var(--ri-border-strong);
 }
 
 .ri-icon-btn.is-active {
   background: var(--ri-accent-soft);
   color: var(--ri-accent-text);
-  border-color: var(--ri-accent);
 }
 
 .ri-icon-btn.is-close:hover {
   background: var(--ri-del-bg);
   color: var(--ri-del);
-  border-color: var(--ri-del);
 }
 
 /* --- Sub-drawer (Search / Theme / More) --- */
@@ -624,15 +621,17 @@ export const STYLES_CSS = `
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
 }
 
 .ri-hero-badges {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
 }
 
 .ri-badge {
@@ -675,7 +674,9 @@ export const STYLES_CSS = `
 .ri-hero-tools {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-top: -2px;
 }
 
 /* --- Token Breakdown Bar --- */

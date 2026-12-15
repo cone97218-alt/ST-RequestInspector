@@ -1,7 +1,7 @@
-// ST-RequestInspector Bundle | build d8a98823 | 2026-12-15T23:12:22.482Z
+// ST-RequestInspector Bundle | build 6b86b61f | 2026-12-15T23:15:19.581Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'd8a98823';
+  const BUILD_HASH = '6b86b61f';
 
 // === src/constants.js ===
 const SCRIPT_ID = 'st-request-inspector';
@@ -2515,8 +2515,8 @@ const STYLES_CSS = `
 
 .ri-icon-btn {
   appearance: none;
-  border: 1px solid var(--ri-border) !important;
-  background: var(--ri-surface-2);
+  border: none !important;
+  background: transparent;
   color: var(--ri-text-sub);
   height: 30px !important;
   width: 30px !important;
@@ -2526,28 +2526,25 @@ const STYLES_CSS = `
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  font-size: 12.5px !important;
+  font-size: 13.5px !important;
   flex-shrink: 0;
   white-space: nowrap !important;
-  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+  transition: background 140ms ease, color 140ms ease;
 }
 
 .ri-icon-btn:hover {
   background: var(--ri-surface-hover);
   color: var(--ri-text);
-  border-color: var(--ri-border-strong);
 }
 
 .ri-icon-btn.is-active {
   background: var(--ri-accent-soft);
   color: var(--ri-accent-text);
-  border-color: var(--ri-accent);
 }
 
 .ri-icon-btn.is-close:hover {
   background: var(--ri-del-bg);
   color: var(--ri-del);
-  border-color: var(--ri-del);
 }
 
 /* --- Sub-drawer (Search / Theme / More) --- */
@@ -2739,15 +2736,17 @@ const STYLES_CSS = `
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
 }
 
 .ri-hero-badges {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
 }
 
 .ri-badge {
@@ -2790,7 +2789,9 @@ const STYLES_CSS = `
 .ri-hero-tools {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-top: -2px;
 }
 
 /* --- Token Breakdown Bar --- */
@@ -4636,11 +4637,11 @@ function renderHeroDashboard(subj, outline) {
   if (state.mode === 'read') {
     const allIds = allReaderBlockIds(outline);
     const allCollapsed = allIds.size > 0 && [...allIds].every((id) => state.readerCollapsed.has(id));
-    expandBtn = `<button type="button" class="ri-icon-btn" data-ri-reader-expand-all="1" title="${allCollapsed ? '全部展开' : '全部折叠'}" aria-label="${allCollapsed ? '全部展开' : '全部折叠'}"><i class="fa-solid fa-${allCollapsed ? 'angles-down' : 'angles-up'}"></i></button>`;
+    expandBtn = `<button type="button" class="ri-icon-btn" data-ri-reader-expand-all="1" title="${allCollapsed ? '全部展开' : '全部折叠'}" aria-label="${allCollapsed ? '全部展开' : '全部折叠'}"><i class="fa-solid fa-${allCollapsed ? 'expand' : 'compress'}"></i></button>`;
   } else if (state.mode === 'structure' || state.mode === 'compare') {
     const targetIds = state.mode === 'compare' ? changedRowIds(outline) : openableRowIds(outline);
     const allOpen = targetIds.size > 0 && [...targetIds].every((id) => state.expanded.has(id));
-    expandBtn = `<button type="button" class="ri-icon-btn" data-ri-expand-all="1" title="${allOpen ? '全部收起' : '全部展开'}" aria-label="${allOpen ? '全部收起' : '全部展开'}"><i class="fa-solid fa-${allOpen ? 'angles-up' : 'angles-down'}"></i></button>`;
+    expandBtn = `<button type="button" class="ri-icon-btn" data-ri-expand-all="1" title="${allOpen ? '全部收起' : '全部展开'}" aria-label="${allOpen ? '全部收起' : '全部展开'}"><i class="fa-solid fa-${allOpen ? 'compress' : 'expand'}"></i></button>`;
   }
 
   return `
