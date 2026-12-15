@@ -22,10 +22,17 @@ export const LOADER_LS_HASH_KEY = 'st_ri_loader_hash';
 
 export const THEMES = [
   { id: 'smart', name: '酒馆自适应', desc: '跟随当前酒馆主题配色', dot: 'linear-gradient(135deg,#6b7280,#d97706)' },
+  { id: 'kindle', name: 'Kindle 墨水屏', desc: '电子纸柔灰 · 极简护眼', dot: 'linear-gradient(135deg,#e9e7e0,#3f3f3c)' },
+  { id: 'morandi-sage', name: '莫兰迪 · 灰绿', desc: '低饱和雾绿 · 温柔克制', dot: 'linear-gradient(135deg,#dce2d7,#5f7363)' },
+  { id: 'morandi-rose', name: '莫兰迪 · 烟粉', desc: '干枯玫瑰雾 · 温润雅致', dot: 'linear-gradient(135deg,#ebdcdc,#9c666a)' },
+  { id: 'morandi-blue', name: '莫兰迪 · 雾蓝', desc: '青黛灰蓝 · 沉静高级', dot: 'linear-gradient(135deg,#dce3ec,#526d82)' },
   { id: 'editorial', name: '极简纸墨', desc: '杂志浅白 · 清爽高对比', dot: 'linear-gradient(135deg,#faf9f6,#2563eb)' },
-  { id: 'obsidian', name: '午夜曜石', desc: '深邃暗夜 · 柔光玻璃', dot: 'linear-gradient(135deg,#11141c,#818cf8)' },
   { id: 'parchment', name: '暖雾羊皮纸', desc: '护眼米棕 · 长文阅读', dot: 'linear-gradient(135deg,#f4efe6,#b45309)' },
+  { id: 'matcha', name: '京都抹茶和纸', desc: '温润竹青 · 自然清新', dot: 'linear-gradient(135deg,#e8eee2,#4a6b48)' },
+  { id: 'obsidian', name: '午夜曜石', desc: '深邃暗夜 · 柔光玻璃', dot: 'linear-gradient(135deg,#11141c,#818cf8)' },
   { id: 'nordic', name: '静谧极光', desc: '北欧蓝灰 · 冷冽通透', dot: 'linear-gradient(135deg,#1c2433,#38bdf8)' },
+  { id: 'espresso', name: '焦糖拿铁暗夜', desc: '暖黑咖啡 · 温润不刺眼', dot: 'linear-gradient(135deg,#231d19,#d49a6a)' },
+  { id: 'plum-night', name: '暮色梅子暗夜', desc: '浆果深紫 · 柔和氛围', dot: 'linear-gradient(135deg,#211c2a,#c084fc)' },
 ];
 
 export const ROLE_META = {

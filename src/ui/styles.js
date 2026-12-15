@@ -223,6 +223,244 @@ export const STYLES_CSS = `
   --ri-mark-bg: rgba(56, 189, 248, 0.3);
 }
 
+/* --- Theme 6: Kindle 墨水屏 (E-Ink Paper) --- */
+#st-ri-overlay[data-ri-theme="kindle"] {
+  --ri-backdrop: rgba(28, 28, 26, 0.42);
+  --ri-bg: #e9e7e0;
+  --ri-surface: #f2f0ea;
+  --ri-surface-2: #dfddd5;
+  --ri-surface-hover: #d5d2c8;
+  --ri-border: rgba(28, 28, 26, 0.14);
+  --ri-border-strong: rgba(28, 28, 26, 0.28);
+  --ri-text: #1c1c1a;
+  --ri-text-sub: #444440;
+  --ri-text-dim: #6e6e68;
+  --ri-accent: #2c2c29;
+  --ri-accent-soft: rgba(28, 28, 26, 0.1);
+  --ri-accent-text: #1c1c1a;
+  --ri-shadow: 0 22px 54px rgba(28, 28, 26, 0.22);
+  --ri-code-bg: #e3e1d9;
+  --ri-role-system: #4a4a45;
+  --ri-role-user: #2c2c29;
+  --ri-role-assistant: #5c5c55;
+  --ri-role-tool: #75756c;
+  --ri-cat-preset: #3c3c38;
+  --ri-cat-world: #696960;
+  --ri-cat-chat: #8c8c82;
+  --ri-cat-other: #b0b0a6;
+  --ri-add: #2e5e3e;
+  --ri-add-bg: rgba(46, 94, 62, 0.12);
+  --ri-del: #8a3028;
+  --ri-del-bg: rgba(138, 48, 40, 0.11);
+  --ri-mod: #7a5a1e;
+  --ri-mod-bg: rgba(122, 90, 30, 0.12);
+  --ri-mark-bg: rgba(190, 175, 110, 0.42);
+}
+
+/* --- Theme 7: 莫兰迪 · 灰绿 (Morandi Sage) --- */
+#st-ri-overlay[data-ri-theme="morandi-sage"] {
+  --ri-backdrop: rgba(34, 42, 36, 0.38);
+  --ri-bg: #ecefe9;
+  --ri-surface: #f6f8f4;
+  --ri-surface-2: #e1e6dd;
+  --ri-surface-hover: #d7ded2;
+  --ri-border: rgba(74, 92, 78, 0.14);
+  --ri-border-strong: rgba(74, 92, 78, 0.26);
+  --ri-text: #2c352e;
+  --ri-text-sub: #526155;
+  --ri-text-dim: #7b8a7e;
+  --ri-accent: #5f7363;
+  --ri-accent-soft: rgba(95, 115, 99, 0.14);
+  --ri-accent-text: #46594a;
+  --ri-shadow: 0 24px 58px rgba(44, 53, 46, 0.2);
+  --ri-code-bg: #e5eae1;
+  --ri-role-system: #7c758a;
+  --ri-role-user: #5f788a;
+  --ri-role-assistant: #5f7363;
+  --ri-role-tool: #9c8265;
+  --ri-cat-preset: #80788f;
+  --ri-cat-world: #a68b6c;
+  --ri-cat-chat: #647f91;
+  --ri-cat-other: #8f9991;
+  --ri-add: #4b7358;
+  --ri-add-bg: rgba(75, 115, 88, 0.13);
+  --ri-del: #9e5858;
+  --ri-del-bg: rgba(158, 88, 88, 0.12);
+  --ri-mod: #96774c;
+  --ri-mod-bg: rgba(150, 119, 76, 0.13);
+  --ri-mark-bg: rgba(196, 179, 120, 0.38);
+}
+
+/* --- Theme 8: 莫兰迪 · 烟粉 (Morandi Dusty Rose) --- */
+#st-ri-overlay[data-ri-theme="morandi-rose"] {
+  --ri-backdrop: rgba(48, 34, 36, 0.38);
+  --ri-bg: #f3eceb;
+  --ri-surface: #faf6f5;
+  --ri-surface-2: #e9dedc;
+  --ri-surface-hover: #dfd2cf;
+  --ri-border: rgba(115, 80, 84, 0.14);
+  --ri-border-strong: rgba(115, 80, 84, 0.25);
+  --ri-text: #382a2c;
+  --ri-text-sub: #665154;
+  --ri-text-dim: #8f7a7d;
+  --ri-accent: #9c666a;
+  --ri-accent-soft: rgba(156, 102, 106, 0.14);
+  --ri-accent-text: #804d51;
+  --ri-shadow: 0 24px 58px rgba(56, 42, 44, 0.2);
+  --ri-code-bg: #ede3e1;
+  --ri-role-system: #8a728c;
+  --ri-role-user: #708294;
+  --ri-role-assistant: #9c666a;
+  --ri-role-tool: #a68468;
+  --ri-cat-preset: #8c728e;
+  --ri-cat-world: #ad8b6e;
+  --ri-cat-chat: #708294;
+  --ri-cat-other: #9c8c8e;
+  --ri-add: #537a62;
+  --ri-add-bg: rgba(83, 122, 98, 0.13);
+  --ri-del: #a85258;
+  --ri-del-bg: rgba(168, 82, 88, 0.12);
+  --ri-mod: #9e7950;
+  --ri-mod-bg: rgba(158, 121, 80, 0.13);
+  --ri-mark-bg: rgba(214, 174, 134, 0.4);
+}
+
+/* --- Theme 9: 莫兰迪 · 雾蓝 (Morandi Slate Blue) --- */
+#st-ri-overlay[data-ri-theme="morandi-blue"] {
+  --ri-backdrop: rgba(28, 38, 48, 0.38);
+  --ri-bg: #eaedf2;
+  --ri-surface: #f5f7fa;
+  --ri-surface-2: #dde2ea;
+  --ri-surface-hover: #d1d8e3;
+  --ri-border: rgba(65, 86, 108, 0.14);
+  --ri-border-strong: rgba(65, 86, 108, 0.26);
+  --ri-text: #25303b;
+  --ri-text-sub: #4c5d6e;
+  --ri-text-dim: #778899;
+  --ri-accent: #526d82;
+  --ri-accent-soft: rgba(82, 109, 130, 0.14);
+  --ri-accent-text: #3b5468;
+  --ri-shadow: 0 24px 58px rgba(37, 48, 59, 0.2);
+  --ri-code-bg: #e2e6ee;
+  --ri-role-system: #757294;
+  --ri-role-user: #526d82;
+  --ri-role-assistant: #547a74;
+  --ri-role-tool: #968063;
+  --ri-cat-preset: #757294;
+  --ri-cat-world: #9e8668;
+  --ri-cat-chat: #526d82;
+  --ri-cat-other: #8794a1;
+  --ri-add: #457566;
+  --ri-add-bg: rgba(69, 117, 102, 0.13);
+  --ri-del: #9e545c;
+  --ri-del-bg: rgba(158, 84, 92, 0.12);
+  --ri-mod: #94764a;
+  --ri-mod-bg: rgba(148, 118, 74, 0.13);
+  --ri-mark-bg: rgba(168, 192, 214, 0.42);
+}
+
+/* --- Theme 10: 京都抹茶和纸 (Kyoto Matcha) --- */
+#st-ri-overlay[data-ri-theme="matcha"] {
+  --ri-backdrop: rgba(30, 42, 30, 0.4);
+  --ri-bg: #f1f3ec;
+  --ri-surface: #f9faf6;
+  --ri-surface-2: #e5e9dc;
+  --ri-surface-hover: #dbe1cf;
+  --ri-border: rgba(74, 107, 72, 0.15);
+  --ri-border-strong: rgba(74, 107, 72, 0.28);
+  --ri-text: #253024;
+  --ri-text-sub: #4c5e4a;
+  --ri-text-dim: #768874;
+  --ri-accent: #4a6b48;
+  --ri-accent-soft: rgba(74, 107, 72, 0.13);
+  --ri-accent-text: #375435;
+  --ri-shadow: 0 24px 58px rgba(37, 48, 36, 0.2);
+  --ri-code-bg: #e9ede2;
+  --ri-role-system: #6e6a8f;
+  --ri-role-user: #497187;
+  --ri-role-assistant: #4a6b48;
+  --ri-role-tool: #a67642;
+  --ri-cat-preset: #6e6a8f;
+  --ri-cat-world: #a67642;
+  --ri-cat-chat: #497187;
+  --ri-cat-other: #8a9486;
+  --ri-add: #3d7548;
+  --ri-add-bg: rgba(61, 117, 72, 0.13);
+  --ri-del: #a64b42;
+  --ri-del-bg: rgba(166, 75, 66, 0.12);
+  --ri-mod: #9c7232;
+  --ri-mod-bg: rgba(156, 114, 50, 0.13);
+  --ri-mark-bg: rgba(196, 206, 128, 0.45);
+}
+
+/* --- Theme 11: 焦糖拿铁暗夜 (Espresso Dark) --- */
+#st-ri-overlay[data-ri-theme="espresso"] {
+  --ri-backdrop: rgba(12, 9, 7, 0.72);
+  --ri-bg: #191512;
+  --ri-surface: #231d19;
+  --ri-surface-2: #2d2520;
+  --ri-surface-hover: #382e28;
+  --ri-border: rgba(212, 168, 130, 0.13);
+  --ri-border-strong: rgba(212, 168, 130, 0.26);
+  --ri-text: #f2e9e1;
+  --ri-text-sub: #c4b3a3;
+  --ri-text-dim: #8c7a6b;
+  --ri-accent: #d49a6a;
+  --ri-accent-soft: rgba(212, 154, 106, 0.16);
+  --ri-accent-text: #e6b58a;
+  --ri-shadow: 0 28px 72px rgba(0, 0, 0, 0.62);
+  --ri-code-bg: #13100d;
+  --ri-role-system: #c49cd4;
+  --ri-role-user: #7eb0d5;
+  --ri-role-assistant: #7cc49b;
+  --ri-role-tool: #e0aa68;
+  --ri-cat-preset: #c49cd4;
+  --ri-cat-world: #e0aa68;
+  --ri-cat-chat: #7eb0d5;
+  --ri-cat-other: #8c7a6b;
+  --ri-add: #7cc49b;
+  --ri-add-bg: rgba(124, 196, 155, 0.14);
+  --ri-del: #e07b72;
+  --ri-del-bg: rgba(224, 123, 114, 0.14);
+  --ri-mod: #e0aa68;
+  --ri-mod-bg: rgba(224, 170, 104, 0.14);
+  --ri-mark-bg: rgba(212, 154, 106, 0.32);
+}
+
+/* --- Theme 12: 暮色梅子暗夜 (Plum Twilight) --- */
+#st-ri-overlay[data-ri-theme="plum-night"] {
+  --ri-backdrop: rgba(12, 8, 18, 0.72);
+  --ri-bg: #17131d;
+  --ri-surface: #211c2a;
+  --ri-surface-2: #2b2436;
+  --ri-surface-hover: #362e44;
+  --ri-border: rgba(196, 168, 224, 0.14);
+  --ri-border-strong: rgba(196, 168, 224, 0.26);
+  --ri-text: #f0ebf7;
+  --ri-text-sub: #bfb3cf;
+  --ri-text-dim: #847799;
+  --ri-accent: #c084fc;
+  --ri-accent-soft: rgba(192, 132, 252, 0.16);
+  --ri-accent-text: #d8b4fe;
+  --ri-shadow: 0 28px 72px rgba(8, 5, 14, 0.62);
+  --ri-code-bg: #110e17;
+  --ri-role-system: #d8b4fe;
+  --ri-role-user: #7dd3fc;
+  --ri-role-assistant: #6ee7b7;
+  --ri-role-tool: #fcd34d;
+  --ri-cat-preset: #d8b4fe;
+  --ri-cat-world: #fcd34d;
+  --ri-cat-chat: #7dd3fc;
+  --ri-cat-other: #847799;
+  --ri-add: #6ee7b7;
+  --ri-add-bg: rgba(110, 231, 183, 0.14);
+  --ri-del: #fda4af;
+  --ri-del-bg: rgba(253, 164, 175, 0.14);
+  --ri-mod: #fcd34d;
+  --ri-mod-bg: rgba(252, 211, 77, 0.14);
+  --ri-mark-bg: rgba(192, 132, 252, 0.32);
+}
+
 /* --- Main Shell --- */
 .ri-shell {
   width: min(1160px, 100%);
@@ -297,7 +535,7 @@ export const STYLES_CSS = `
 .ri-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 10px;
   flex-shrink: 0;
   flex-wrap: nowrap;
 }
@@ -403,15 +641,15 @@ export const STYLES_CSS = `
   border: none !important;
   background: transparent;
   color: var(--ri-text-sub);
-  height: 30px !important;
-  width: 30px !important;
+  height: 34px !important;
+  width: 34px !important;
   padding: 0 !important;
-  border-radius: 8px;
+  border-radius: 9px;
   cursor: pointer;
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  font-size: 13.5px !important;
+  font-size: 14.5px !important;
   flex-shrink: 0;
   white-space: nowrap !important;
   transition: background 140ms ease, color 140ms ease;
@@ -475,6 +713,9 @@ export const STYLES_CSS = `
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
   gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 2px;
 }
 
 .ri-theme-card {
