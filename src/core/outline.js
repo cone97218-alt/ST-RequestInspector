@@ -436,33 +436,40 @@ export function defaultOpenRows(outline) {
 
 export function openableRowIds(outline) {
   const ids = new Set();
-  for (const r of outline.head) ids.add(r.id);
+  const visitRow = (r) => {
+    if (r.body) ids.add(r.id);
+    if (r.body?.kind === 'rows') r.body.rows.forEach(visitRow);
+  };
+  outline.head.forEach(visitRow);
   for (const item of outline.items) {
-    const msgs = item.kind === 'message' ? [item.message] : item.fold.messages;
-    for (const m of msgs) {
-      for (const r of m.rows) {
-        if (r.body) ids.add(r.id);
-      }
+    if (item.kind === 'fold') {
+      ids.add(item.fold.id);
+      item.fold.messages.forEach((m) => m.rows.forEach(visitRow));
+    } else {
+      item.message.rows.forEach(visitRow);
     }
   }
   for (const m of (outline.response?.messages || [])) {
-    for (const r of m.rows) {
-      if (r.body) ids.add(r.id);
-    }
+    m.rows.forEach(visitRow);
   }
   return ids;
 }
 
 export function changedRowIds(outline) {
   const ids = new Set();
-  for (const r of outline.head) {
-    if (r.change) ids.add(r.id);
-  }
+  const visitRow = (r) => {
+    if (r.change && r.body) ids.add(r.id);
+    if (r.body?.kind === 'rows') r.body.rows.forEach(visitRow);
+  };
+  outline.head.forEach(visitRow);
   for (const item of outline.items) {
-    if (item.kind === 'message') {
-      for (const r of item.message.rows) {
-        if (r.change && r.body) ids.add(r.id);
+    if (item.kind === 'fold') {
+      if (item.fold.change && item.fold.change !== 'same') {
+        ids.add(item.fold.id);
+        item.fold.messages.forEach((m) => m.rows.forEach(visitRow));
       }
+    } else {
+      item.message.rows.forEach(visitRow);
     }
   }
   return ids;

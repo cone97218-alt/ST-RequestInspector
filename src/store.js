@@ -3,13 +3,13 @@ import { IDB_NAME, IDB_STORE, LS_PREFS_KEY, PREFS_KEY, THEMES } from './constant
 
 const DEFAULT_PREFS = {
   theme: 'smart',
-  mode: 'structure',
+  mode: 'read',
   hideScrollbar: true,
   compactMeta: false,
 };
 
 const VALID_THEMES = new Set(THEMES.map((t) => t.id));
-const VALID_MODES = new Set(['structure', 'compare', 'payload']);
+const VALID_MODES = new Set(['read', 'structure', 'compare', 'payload']);
 
 let cachedPrefs = { ...DEFAULT_PREFS };
 let loaded = false;

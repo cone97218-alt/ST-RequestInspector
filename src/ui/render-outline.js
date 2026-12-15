@@ -177,24 +177,27 @@ function renderRow(row, state) {
     ? `<div class="ri-row-lead${row.code ? ' is-code' : ''}">${highlightNeedleHtml(clip(row.lead, 130), state.needle)}</div>`
     : '';
 
+  const isCodeBody = row.body && (row.body.kind === 'json' || row.body.kind === 'diff' || row.body.kind === 'tool');
   return `
     <div class="ri-row${isOpen ? ' is-open' : ''}"${changeAttr}>
       <button type="button" class="ri-row-trigger" ${canOpen ? `data-ri-toggle="${escapeHtml(row.id)}"` : 'disabled'}>
         <span class="ri-row-chevron">${canOpen ? '<i class="fa-solid fa-chevron-right"></i>' : '<i class="fa-solid fa-minus" style="opacity:.35"></i>'}</span>
         <div class="ri-row-main">
-          <div class="ri-row-top">
-            ${row.name ? `<span class="ri-row-name">${highlightNeedleHtml(row.name, state.needle)}</span>` : ''}
-            ${row.note ? `<span class="ri-row-note">${highlightNeedleHtml(row.note, state.needle)}</span>` : ''}
-            ${tagsHtml}
-          </div>
-          ${leadHtml}
+          ${(row.name || row.note || tagsHtml) ? `
+            <div class="ri-row-top">
+              ${row.name ? `<span class="ri-row-name">${highlightNeedleHtml(row.name, state.needle)}</span>` : ''}
+              ${row.note ? `<span class="ri-row-note">${highlightNeedleHtml(row.note, state.needle)}</span>` : ''}
+              ${tagsHtml}
+            </div>
+          ` : ''}
+          ${!isOpen ? leadHtml : ''}
         </div>
         <div class="ri-row-right">
           ${renderChangePill(row.change)}
           ${tokenHtml}
         </div>
       </button>
-      ${isOpen && canOpen ? `<div class="ri-row-body">${renderRowBody(row, state)}</div>` : ''}
+      ${isOpen && canOpen ? `<div class="ri-row-body${isCodeBody ? ' is-code-body' : ''}">${renderRowBody(row, state)}</div>` : ''}
     </div>
   `;
 }

@@ -1,7 +1,7 @@
-// ST-RequestInspector Bundle | build 0494a765 | 2026-12-15T22:54:22.950Z
+// ST-RequestInspector Bundle | build f40ef227 | 2026-12-15T22:58:05.671Z
 (function () {
   'use strict';
-  const BUILD_HASH = '0494a765';
+  const BUILD_HASH = 'f40ef227';
 
 // === src/constants.js ===
 const SCRIPT_ID = 'st-request-inspector';
@@ -191,13 +191,13 @@ function formatError(err) {
 // === src/store.js ===
 const DEFAULT_PREFS = {
   theme: 'smart',
-  mode: 'structure',
+  mode: 'read',
   hideScrollbar: true,
   compactMeta: false,
 };
 
 const VALID_THEMES = new Set(THEMES.map((t) => t.id));
-const VALID_MODES = new Set(['structure', 'compare', 'payload']);
+const VALID_MODES = new Set(['read', 'structure', 'compare', 'payload']);
 
 let cachedPrefs = { ...DEFAULT_PREFS };
 let loaded = false;
@@ -1228,33 +1228,40 @@ function defaultOpenRows(outline) {
 
 function openableRowIds(outline) {
   const ids = new Set();
-  for (const r of outline.head) ids.add(r.id);
+  const visitRow = (r) => {
+    if (r.body) ids.add(r.id);
+    if (r.body?.kind === 'rows') r.body.rows.forEach(visitRow);
+  };
+  outline.head.forEach(visitRow);
   for (const item of outline.items) {
-    const msgs = item.kind === 'message' ? [item.message] : item.fold.messages;
-    for (const m of msgs) {
-      for (const r of m.rows) {
-        if (r.body) ids.add(r.id);
-      }
+    if (item.kind === 'fold') {
+      ids.add(item.fold.id);
+      item.fold.messages.forEach((m) => m.rows.forEach(visitRow));
+    } else {
+      item.message.rows.forEach(visitRow);
     }
   }
   for (const m of (outline.response?.messages || [])) {
-    for (const r of m.rows) {
-      if (r.body) ids.add(r.id);
-    }
+    m.rows.forEach(visitRow);
   }
   return ids;
 }
 
 function changedRowIds(outline) {
   const ids = new Set();
-  for (const r of outline.head) {
-    if (r.change) ids.add(r.id);
-  }
+  const visitRow = (r) => {
+    if (r.change && r.body) ids.add(r.id);
+    if (r.body?.kind === 'rows') r.body.rows.forEach(visitRow);
+  };
+  outline.head.forEach(visitRow);
   for (const item of outline.items) {
-    if (item.kind === 'message') {
-      for (const r of item.message.rows) {
-        if (r.change && r.body) ids.add(r.id);
+    if (item.kind === 'fold') {
+      if (item.fold.change && item.fold.change !== 'same') {
+        ids.add(item.fold.id);
+        item.fold.messages.forEach((m) => m.rows.forEach(visitRow));
       }
+    } else {
+      item.message.rows.forEach(visitRow);
     }
   }
   return ids;
@@ -2886,11 +2893,14 @@ const STYLES_CSS = `
 }
 
 .ri-row-lead {
-  font-size: 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
   color: var(--ri-text-sub);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+  word-break: break-word;
 }
 
 .ri-row-lead.is-code {
@@ -2928,7 +2938,11 @@ const STYLES_CSS = `
 
 .ri-row-body {
   padding: 12px 14px 14px;
-  border-top: 1px dashed var(--ri-border);
+  border-top: 1px solid var(--ri-border);
+  background: var(--ri-surface);
+}
+
+.ri-row-body.is-code-body {
   background: var(--ri-code-bg);
 }
 
@@ -3260,6 +3274,112 @@ const STYLES_CSS = `
   background: var(--ri-code-bg);
 }
 
+/* --- Full-Text Reader View (通读) --- */
+.ri-reader-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ri-reader-block {
+  background: var(--ri-surface);
+  border: 1px solid var(--ri-border);
+  border-left: 3.5px solid var(--ri-role-system);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.ri-reader-block[data-tone="system"] { border-left-color: var(--ri-role-system); }
+.ri-reader-block[data-tone="user"] { border-left-color: var(--ri-role-user); }
+.ri-reader-block[data-tone="assistant"] { border-left-color: var(--ri-role-assistant); }
+.ri-reader-block[data-tone="tool"] { border-left-color: var(--ri-role-tool); }
+
+.ri-reader-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--ri-surface-2);
+  border-bottom: 1px solid var(--ri-border);
+  font-size: 12px;
+}
+
+.ri-reader-idx {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ri-text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.ri-reader-block-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.ri-reader-seg {
+  padding: 12px 14px;
+  border-bottom: 1px dashed var(--ri-border);
+}
+
+.ri-reader-seg:last-child {
+  border-bottom: none;
+}
+
+.ri-reader-seg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ri-reader-seg-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.ri-reader-seg-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ri-accent-text);
+  background: var(--ri-accent-soft);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.ri-reader-seg-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ri-reader-prose {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 13.5px;
+  line-height: 1.78;
+  color: var(--ri-text);
+}
+
+.ri-reader-code {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--ri-code-bg);
+  border: 1px solid var(--ri-border);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ri-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
 /* --- Mobile Responsive --- */
 @media (max-width: 720px) {
   #st-ri-overlay {
@@ -3307,6 +3427,107 @@ const STYLES_CSS = `
   }
 }
 `;
+
+// === src/ui/render-reader.js ===
+function rowToReaderHtml(row, needle) {
+  const b = row.body;
+  const tagsHtml = (row.tags || []).map((t) => `<span class="ri-row-tag">${escapeHtml(t)}</span>`).join('');
+  const tokenHtml = row.tokens !== null && row.tokens !== undefined
+    ? `<span class="ri-token-pill">${formatCount(row.tokens)} tok</span>`
+    : '';
+  const hasHeader = Boolean(row.name || row.note || tagsHtml || tokenHtml);
+
+  let contentHtml = '';
+  if (!b) {
+    contentHtml = row.lead ? `<div class="ri-reader-prose">${highlightNeedleHtml(row.lead, needle)}</div>` : '';
+  } else if (b.kind === 'text') {
+    contentHtml = `<div class="ri-reader-prose">${highlightNeedleHtml(b.text, needle)}</div>`;
+  } else if (b.kind === 'json') {
+    contentHtml = `<pre class="ri-reader-code">${highlightNeedleHtml(prettyJson(b.value), needle)}</pre>`;
+  } else if (b.kind === 'tool') {
+    contentHtml = `
+      ${b.description ? `<div class="ri-reader-prose" style="margin-bottom:8px;">${highlightNeedleHtml(b.description, needle)}</div>` : ''}
+      ${b.schema ? `<pre class="ri-reader-code">${highlightNeedleHtml(prettyJson(b.schema), needle)}</pre>` : ''}
+    `;
+  }
+
+  return `
+    <div class="ri-reader-seg">
+      ${hasHeader ? `
+        <div class="ri-reader-seg-head">
+          <div class="ri-reader-seg-meta">
+            ${row.name ? `<span class="ri-reader-seg-name">${escapeHtml(row.name)}</span>` : ''}
+            ${row.note ? `<span class="ri-row-note">${escapeHtml(row.note)}</span>` : ''}
+            ${tagsHtml}
+          </div>
+          <div class="ri-reader-seg-right">
+            ${tokenHtml}
+            <button type="button" class="ri-mini-btn" data-ri-copy-row="${escapeHtml(row.id)}" title="复制此段"><i class="fa-regular fa-copy"></i></button>
+          </div>
+        </div>
+      ` : ''}
+      ${contentHtml}
+    </div>
+  `;
+}
+
+function messageToReaderHtml(message, index, needle) {
+  const roleMeta = getRoleMeta(message.role);
+  const tokenHtml = message.tokens !== null && message.tokens !== undefined
+    ? `<span class="ri-token-pill">${formatCount(message.tokens)} tok</span>`
+    : '';
+
+  return `
+    <article class="ri-reader-block" data-tone="${roleMeta.tone}">
+      <div class="ri-reader-block-head">
+        <span class="ri-role-tag">
+          <span class="ri-reader-idx">#${index + 1}</span>
+          <i class="fa-solid ${roleMeta.icon}"></i>
+          <span>${escapeHtml(roleMeta.label)}</span>
+        </span>
+        <span class="ri-msg-meta">
+          ${message.note ? `<span>${escapeHtml(message.note)}</span>` : ''}
+          ${tokenHtml}
+        </span>
+      </div>
+      <div class="ri-reader-block-body">
+        ${message.rows.map((r) => rowToReaderHtml(r, needle)).join('')}
+      </div>
+    </article>
+  `;
+}
+
+function renderReaderView(outline, { needle }) {
+  const messages = requestMessages(outline);
+  const parts = [];
+
+  parts.push(`
+    <div class="ri-section-title">
+      <span class="ri-section-title-left"><i class="fa-solid fa-book-open"></i> 完整发送内容（按实际发送顺序 · 共 ${messages.length} 段）</span>
+    </div>
+  `);
+
+  if (messages.length === 0) {
+    parts.push(`<div class="ri-empty"><i class="fa-solid fa-magnifying-glass"></i><span>没有可阅读的发送内容</span></div>`);
+  } else {
+    parts.push(`<div class="ri-reader-stream">${messages.map((m, i) => messageToReaderHtml(m, i, needle)).join('')}</div>`);
+  }
+
+  if (outline.response && outline.response.messages.length > 0) {
+    const finish = formatFinishReason(outline.response.finishReason);
+    parts.push(`
+      <div class="ri-section-title" style="margin-top:8px;">
+        <span class="ri-section-title-left"><i class="fa-solid fa-reply"></i> 模型返回内容</span>
+        ${finish ? `<span class="ri-badge is-ok">${escapeHtml(finish)}</span>` : ''}
+      </div>
+      <div class="ri-reader-stream">
+        ${outline.response.messages.map((m, i) => messageToReaderHtml(m, i, needle)).join('')}
+      </div>
+    `);
+  }
+
+  return parts.join('');
+}
 
 // === src/ui/render-outline.js ===
 const TEXT_TRUNCATE_LIMIT = 4500;
@@ -3475,24 +3696,27 @@ function renderRow(row, state) {
     ? `<div class="ri-row-lead${row.code ? ' is-code' : ''}">${highlightNeedleHtml(clip(row.lead, 130), state.needle)}</div>`
     : '';
 
+  const isCodeBody = row.body && (row.body.kind === 'json' || row.body.kind === 'diff' || row.body.kind === 'tool');
   return `
     <div class="ri-row${isOpen ? ' is-open' : ''}"${changeAttr}>
       <button type="button" class="ri-row-trigger" ${canOpen ? `data-ri-toggle="${escapeHtml(row.id)}"` : 'disabled'}>
         <span class="ri-row-chevron">${canOpen ? '<i class="fa-solid fa-chevron-right"></i>' : '<i class="fa-solid fa-minus" style="opacity:.35"></i>'}</span>
         <div class="ri-row-main">
-          <div class="ri-row-top">
-            ${row.name ? `<span class="ri-row-name">${highlightNeedleHtml(row.name, state.needle)}</span>` : ''}
-            ${row.note ? `<span class="ri-row-note">${highlightNeedleHtml(row.note, state.needle)}</span>` : ''}
-            ${tagsHtml}
-          </div>
-          ${leadHtml}
+          ${(row.name || row.note || tagsHtml) ? `
+            <div class="ri-row-top">
+              ${row.name ? `<span class="ri-row-name">${highlightNeedleHtml(row.name, state.needle)}</span>` : ''}
+              ${row.note ? `<span class="ri-row-note">${highlightNeedleHtml(row.note, state.needle)}</span>` : ''}
+              ${tagsHtml}
+            </div>
+          ` : ''}
+          ${!isOpen ? leadHtml : ''}
         </div>
         <div class="ri-row-right">
           ${renderChangePill(row.change)}
           ${tokenHtml}
         </div>
       </button>
-      ${isOpen && canOpen ? `<div class="ri-row-body">${renderRowBody(row, state)}</div>` : ''}
+      ${isOpen && canOpen ? `<div class="ri-row-body${isCodeBody ? ' is-code-body' : ''}">${renderRowBody(row, state)}</div>` : ''}
     </div>
   `;
 }
@@ -3796,7 +4020,7 @@ const state = {
   open: false,
   theme: 'smart',
   hideScrollbar: true,
-  mode: 'structure', // 'structure' | 'compare' | 'payload'
+  mode: 'read', // 'read' | 'structure' | 'compare' | 'payload'
   subbar: null, // null | 'search' | 'theme' | 'more'
   selection: { kind: 'preview' }, // { kind: 'preview' } | { kind: 'log', id: number | null }
   entries: [],
@@ -4061,9 +4285,12 @@ function renderHeroDashboard(subj, outline) {
     `;
   }
 
-  const expandBtn = state.mode !== 'payload'
-    ? `<button type="button" class="ri-mini-btn" data-ri-expand-all="1"><i class="fa-solid fa-up-right-and-down-left-from-center"></i> 展开/收起</button>`
-    : '';
+  let expandBtn = '';
+  if (state.mode === 'structure' || state.mode === 'compare') {
+    const targetIds = state.mode === 'compare' ? changedRowIds(outline) : openableRowIds(outline);
+    const allOpen = targetIds.size > 0 && [...targetIds].every((id) => state.expanded.has(id));
+    expandBtn = `<button type="button" class="ri-mini-btn" data-ri-expand-all="1"><i class="fa-solid fa-${allOpen ? 'compress' : 'expand'}"></i> ${allOpen ? '全部收起' : '全部展开'}</button>`;
+  }
 
   return `
     <div class="ri-hero">
@@ -4130,6 +4357,16 @@ function buildBodyHtml() {
   parts.push(renderHeroDashboard(subj, outline));
   const notices = renderNotices(subj, outline);
   if (notices) parts.push(notices);
+
+  if (state.mode === 'read') {
+    const filtered = needle ? filterOutline(outline, needle) : { outline, count: 0 };
+    state.rowLookup = collectRowLookup(filtered.outline);
+    if (needle) {
+      parts.push(`<div class="ri-row-note">搜索「${escapeHtml(needle)}」命中 ${formatCount(filtered.count)} 项</div>`);
+    }
+    parts.push(renderReaderView(filtered.outline, { needle }));
+    return parts.join('');
+  }
 
   if (state.mode === 'payload') {
     state.rowLookup = new Map();
@@ -4363,14 +4600,17 @@ function renderPanel() {
             </select>
           </div>
           <div class="ri-seg-group is-modes" role="group" aria-label="切换视图">
+            <button type="button" class="ri-seg-btn${state.mode === 'read' ? ' is-active' : ''}" data-ri-mode="read">
+              通读
+            </button>
             <button type="button" class="ri-seg-btn${state.mode === 'structure' ? ' is-active' : ''}" data-ri-mode="structure">
-              <i class="fa-solid fa-diagram-project"></i> 结构
+              结构
             </button>
             <button type="button" class="ri-seg-btn${state.mode === 'compare' ? ' is-active' : ''}" data-ri-mode="compare">
-              <i class="fa-solid fa-code-compare"></i> 结构对比
+              结构对比
             </button>
             <button type="button" class="ri-seg-btn${state.mode === 'payload' ? ' is-active' : ''}" data-ri-mode="payload">
-              <i class="fa-solid fa-code"></i> 报文
+              报文
             </button>
           </div>
         </div>
@@ -4580,6 +4820,7 @@ function bindOverlayEvents() {
       }
       const allOpen = ids.size > 0 && [...ids].every((id) => state.expanded.has(id));
       state.expanded = allOpen ? new Set() : ids;
+      state.fullSet = allOpen ? new Set() : new Set(ids);
       renderBodyOnly();
       return;
     }

@@ -20,6 +20,7 @@ const MODULE_ORDER = [
   'src/core/json-tree.js',
   'src/hot-reload.js',
   'src/ui/styles.js',
+  'src/ui/render-reader.js',
   'src/ui/render-outline.js',
   'src/ui/render-payload.js',
   'src/ui/panel.js',

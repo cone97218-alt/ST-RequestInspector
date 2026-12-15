@@ -30,6 +30,7 @@ import {
 import { baseOptions, compareRequests, nearestBase } from '../core/compare.js';
 import { checkAndHotReload } from '../hot-reload.js';
 import { STYLES_CSS } from './styles.js';
+import { renderReaderView } from './render-reader.js';
 import { collectRowLookup, renderOutlineView } from './render-outline.js';
 import { renderPayloadView } from './render-payload.js';
 
@@ -45,7 +46,7 @@ const state = {
   open: false,
   theme: 'smart',
   hideScrollbar: true,
-  mode: 'structure', // 'structure' | 'compare' | 'payload'
+  mode: 'read', // 'read' | 'structure' | 'compare' | 'payload'
   subbar: null, // null | 'search' | 'theme' | 'more'
   selection: { kind: 'preview' }, // { kind: 'preview' } | { kind: 'log', id: number | null }
   entries: [],
@@ -310,9 +311,12 @@ function renderHeroDashboard(subj, outline) {
     `;
   }
 
-  const expandBtn = state.mode !== 'payload'
-    ? `<button type="button" class="ri-mini-btn" data-ri-expand-all="1"><i class="fa-solid fa-up-right-and-down-left-from-center"></i> 展开/收起</button>`
-    : '';
+  let expandBtn = '';
+  if (state.mode === 'structure' || state.mode === 'compare') {
+    const targetIds = state.mode === 'compare' ? changedRowIds(outline) : openableRowIds(outline);
+    const allOpen = targetIds.size > 0 && [...targetIds].every((id) => state.expanded.has(id));
+    expandBtn = `<button type="button" class="ri-mini-btn" data-ri-expand-all="1"><i class="fa-solid fa-${allOpen ? 'compress' : 'expand'}"></i> ${allOpen ? '全部收起' : '全部展开'}</button>`;
+  }
 
   return `
     <div class="ri-hero">
@@ -379,6 +383,16 @@ function buildBodyHtml() {
   parts.push(renderHeroDashboard(subj, outline));
   const notices = renderNotices(subj, outline);
   if (notices) parts.push(notices);
+
+  if (state.mode === 'read') {
+    const filtered = needle ? filterOutline(outline, needle) : { outline, count: 0 };
+    state.rowLookup = collectRowLookup(filtered.outline);
+    if (needle) {
+      parts.push(`<div class="ri-row-note">搜索「${escapeHtml(needle)}」命中 ${formatCount(filtered.count)} 项</div>`);
+    }
+    parts.push(renderReaderView(filtered.outline, { needle }));
+    return parts.join('');
+  }
 
   if (state.mode === 'payload') {
     state.rowLookup = new Map();
@@ -612,14 +626,17 @@ function renderPanel() {
             </select>
           </div>
           <div class="ri-seg-group is-modes" role="group" aria-label="切换视图">
+            <button type="button" class="ri-seg-btn${state.mode === 'read' ? ' is-active' : ''}" data-ri-mode="read">
+              通读
+            </button>
             <button type="button" class="ri-seg-btn${state.mode === 'structure' ? ' is-active' : ''}" data-ri-mode="structure">
-              <i class="fa-solid fa-diagram-project"></i> 结构
+              结构
             </button>
             <button type="button" class="ri-seg-btn${state.mode === 'compare' ? ' is-active' : ''}" data-ri-mode="compare">
-              <i class="fa-solid fa-code-compare"></i> 结构对比
+              结构对比
             </button>
             <button type="button" class="ri-seg-btn${state.mode === 'payload' ? ' is-active' : ''}" data-ri-mode="payload">
-              <i class="fa-solid fa-code"></i> 报文
+              报文
             </button>
           </div>
         </div>
@@ -829,6 +846,7 @@ function bindOverlayEvents() {
       }
       const allOpen = ids.size > 0 && [...ids].every((id) => state.expanded.has(id));
       state.expanded = allOpen ? new Set() : ids;
+      state.fullSet = allOpen ? new Set() : new Set(ids);
       renderBodyOnly();
       return;
     }
