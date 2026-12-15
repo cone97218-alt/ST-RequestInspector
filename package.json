@@ -1,0 +1,11 @@
+{
+  "name": "st-request-inspector",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TauriTavern 请求查看器多主题高颜值增强版（直接接管原生入口）",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/test.mjs"
+  }
+}
