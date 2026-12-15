@@ -1,4 +1,4 @@
-import { createAbortController, doc, formatError, host, notify } from '../host.js';
+import { asElement, createAbortController, doc, formatError, host, notify } from '../host.js';
 import { openInspector, setNativeOpenCallback } from './panel.js';
 
 const PREVIEW_BTN_SELECTOR = '.tt-request-preview-button';
@@ -21,14 +21,14 @@ function triggerNativeOpen(select) {
   allowNativeOnce(2500);
   try {
     if (select === 'preview') {
-      const btn = doc.querySelector(PREVIEW_BTN_SELECTOR);
-      if (btn instanceof HTMLElement) {
+      const btn = asElement(doc.querySelector(PREVIEW_BTN_SELECTOR));
+      if (btn && typeof btn.click === 'function') {
         btn.click();
         return;
       }
     }
-    const wandItem = doc.querySelector(WAND_ITEM_SELECTOR);
-    if (wandItem instanceof HTMLElement) {
+    const wandItem = asElement(doc.querySelector(WAND_ITEM_SELECTOR));
+    if (wandItem && typeof wandItem.click === 'function') {
       wandItem.click();
       return;
     }
@@ -40,8 +40,8 @@ function triggerNativeOpen(select) {
 
 function dismissNativePopup(popupEl) {
   try {
-    const closeBtn = popupEl.querySelector('.popup-button-ok, .popup-button-close, button[value="ok"]');
-    if (closeBtn instanceof HTMLElement) {
+    const closeBtn = asElement(popupEl.querySelector('.popup-button-ok, .popup-button-close, button[value="ok"]'));
+    if (closeBtn && typeof closeBtn.click === 'function') {
       closeBtn.click();
     } else if (typeof popupEl.close === 'function') {
       popupEl.close();
@@ -63,7 +63,7 @@ export function installEntryTakeover() {
   // 1. 捕获阶段直接接管「魔法棒 → 请求查看器」与「预设顶部 → 预览请求」
   doc.addEventListener('click', (event) => {
     if (isBypassingNative()) return;
-    const target = event.target instanceof Element ? event.target : null;
+    const target = asElement(event.target);
     if (!target) return;
 
     if (target.closest(PREVIEW_BTN_SELECTOR)) {
@@ -93,26 +93,40 @@ export function installEntryTakeover() {
 
   // 2. 兜底接管：TauriTavern 设置 → 开发里的按钮、/llmlog 命令或其他任何路径弹出的原生查看器弹窗
   const Observer = host.MutationObserver || MutationObserver;
+  const handleNativePopup = (popup) => {
+    if (!popup || popup.dataset?.stRiHandled) return;
+    popup.dataset.stRiHandled = '1';
+    popup.style.opacity = '0';
+    popup.style.pointerEvents = 'none';
+    const pressedText = popup.querySelector('.tt-ri-segment[aria-pressed="true"]')?.textContent || '';
+    const isPreview = pressedText.includes('Preview') || pressedText.includes('预览');
+    host.setTimeout(() => {
+      dismissNativePopup(popup);
+      openInspector({ select: isPreview ? 'preview' : 'latest' }).catch((err) => {
+        notify('error', `打开请求查看器失败：${formatError(err)}`);
+      });
+    }, 0);
+  };
+
   popupObserver = new Observer((mutations) => {
     if (isBypassingNative()) return;
     for (const m of mutations) {
+      if (m.type === 'attributes') {
+        const el = asElement(m.target);
+        if (el?.matches?.(NATIVE_POPUP_SELECTOR)) {
+          handleNativePopup(el);
+          return;
+        }
+        continue;
+      }
       for (const node of m.addedNodes) {
-        if (!(node instanceof Element)) continue;
-        const popup = node.matches?.(NATIVE_POPUP_SELECTOR)
-          ? node
-          : node.querySelector?.(NATIVE_POPUP_SELECTOR);
+        const el = asElement(node);
+        if (!el) continue;
+        const popup = el.matches?.(NATIVE_POPUP_SELECTOR)
+          ? el
+          : el.querySelector?.(NATIVE_POPUP_SELECTOR);
         if (popup) {
-          // 立即隐藏避免闪烁，然后优雅关闭并打开新版界面
-          popup.style.opacity = '0';
-          popup.style.pointerEvents = 'none';
-          const isPreview = Boolean(popup.querySelector('.tt-ri-segment[aria-pressed="true"]')?.textContent?.includes('Preview')
-            || popup.querySelector('.tt-ri-segment[aria-pressed="true"]')?.textContent?.includes('预览'));
-          host.setTimeout(() => {
-            dismissNativePopup(popup);
-            openInspector({ select: isPreview ? 'preview' : 'latest' }).catch((err) => {
-              notify('error', `打开请求查看器失败：${formatError(err)}`);
-            });
-          }, 0);
+          handleNativePopup(popup);
           return;
         }
       }
@@ -120,7 +134,7 @@ export function installEntryTakeover() {
   });
 
   if (doc.body) {
-    popupObserver.observe(doc.body, { childList: true, subtree: true });
+    popupObserver.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   }
 }
 

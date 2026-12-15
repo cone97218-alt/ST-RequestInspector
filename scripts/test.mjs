@@ -77,10 +77,11 @@ assert(treeHit && treeHit.count === 1, 'json tree search failed');
 const curl = buildCurl(view1.request.http, '{"model":"gpt"}');
 assert(curl && curl.includes('HEADER_AUTHORIZATION'), 'cURL redaction failed');
 
-// 6. Bundle static safety checks (no native alert/confirm/prompt, no color emoji)
+// 6. Bundle static safety checks (no native alert/confirm/prompt, no color emoji, no cross-iframe instanceof Element)
 const bundle = fs.readFileSync(path.join(rootDir, 'dist/st-request-inspector.bundle.js'), 'utf8');
 assert(!/\b(?:window|host)\.(?:alert|confirm|prompt)\s*\(/.test(bundle), 'Found forbidden native dialog');
 assert(!/[\u{1F300}-\u{1FAFF}]/u.test(bundle), 'Found forbidden native color emoji');
+assert(!/\binstanceof\s+(?:HTML)?Element\b/.test(bundle), 'Found cross-iframe unsafe instanceof Element');
 
 console.log('[test] ALL CHECKS PASSED:', {
   tokens: out1.tokens,

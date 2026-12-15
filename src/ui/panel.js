@@ -1,5 +1,6 @@
 import { CATEGORY_META, ROOT_ID, STYLE_ID, THEMES } from '../constants.js';
 import {
+  asElement,
   copyToClipboard,
   createAbortController,
   doc,
@@ -700,7 +701,7 @@ function bindOverlayEvents() {
   });
 
   overlayEl.addEventListener('click', (e) => {
-    const target = e.target instanceof Element ? e.target : null;
+    const target = asElement(e.target);
     if (!target) return;
 
     // 点击外层半透明遮罩关闭
@@ -936,7 +937,7 @@ function bindOverlayEvents() {
   }, { signal });
 
   overlayEl.addEventListener('change', (e) => {
-    const target = e.target instanceof Element ? e.target : null;
+    const target = asElement(e.target);
     if (!target) return;
     if (target.matches('[data-ri-select-log]')) {
       const id = Number(target.value);
@@ -953,7 +954,7 @@ function bindOverlayEvents() {
   }, { signal });
 
   overlayEl.addEventListener('input', (e) => {
-    const target = e.target instanceof Element ? e.target : null;
+    const target = asElement(e.target);
     if (target?.matches('[data-ri-search]')) {
       state.query = target.value || '';
       renderBodyOnly();

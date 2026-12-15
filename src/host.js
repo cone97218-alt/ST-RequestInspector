@@ -1,6 +1,13 @@
 export const host = (window.parent && window.parent !== window) ? window.parent : window;
 export const doc = host.document;
 
+export function asElement(node) {
+  if (!node) return null;
+  if (node.nodeType === 1) return node;
+  if (node.nodeType === 3 && node.parentElement) return node.parentElement;
+  return null;
+}
+
 export function createAbortController() {
   const Ctor = host.AbortController || AbortController;
   return new Ctor();
