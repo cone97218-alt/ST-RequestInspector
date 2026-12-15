@@ -118,10 +118,10 @@ function renderRowBody(row, state) {
   const toolbarBtns = [];
   if (b.kind === 'text' || b.kind === 'json') {
     toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-copy-row="${escapeHtml(row.id)}"><i class="fa-regular fa-copy"></i> 复制</button>`);
-    toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-view-row="${escapeHtml(row.id)}"><i class="fa-solid fa-expand"></i> 全屏阅读</button>`);
+    toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-view-row="${escapeHtml(row.id)}"><i class="fa-solid fa-expand"></i> 全屏</button>`);
   }
   if (row.path) {
-    toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-reveal="${escapeHtml(row.path)}"><i class="fa-solid fa-code"></i> 在报文中定位</button>`);
+    toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-reveal="${escapeHtml(row.path)}"><i class="fa-solid fa-code"></i> 定位</button>`);
   }
   const bar = toolbarBtns.length > 0 ? `<div class="ri-row-body-bar">${toolbarBtns.join('')}</div>` : '';
 
@@ -210,7 +210,6 @@ function renderMessageCard(message, state) {
         <span class="ri-role-tag">
           <i class="fa-solid ${roleMeta.icon}"></i>
           <span>${escapeHtml(roleMeta.label)}</span>
-          <span class="ri-param-key" style="font-weight:400;">${escapeHtml(message.role)}</span>
         </span>
         <span class="ri-msg-meta">
           ${message.note ? `<span>${escapeHtml(message.note)}</span>` : ''}

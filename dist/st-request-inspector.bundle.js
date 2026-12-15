@@ -1,7 +1,7 @@
-// ST-RequestInspector Bundle | build ca5379de | 2026-12-15T22:49:29.643Z
+// ST-RequestInspector Bundle | build 0494a765 | 2026-12-15T22:54:22.950Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'ca5379de';
+  const BUILD_HASH = '0494a765';
 
 // === src/constants.js ===
 const SCRIPT_ID = 'st-request-inspector';
@@ -2156,8 +2156,8 @@ const STYLES_CSS = `
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 18px 12px;
+  gap: 8px;
+  padding: 11px 16px 10px;
   background: var(--ri-surface);
   border-bottom: 1px solid var(--ri-border);
 }
@@ -2166,49 +2166,49 @@ const STYLES_CSS = `
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-height: 32px;
 }
 
 .ri-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
+  flex: 1;
+  overflow: hidden;
 }
 
 .ri-brand-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: var(--ri-accent-soft);
   color: var(--ri-accent-text);
-  font-size: 14px;
+  font-size: 13px;
   flex-shrink: 0;
 }
 
 .ri-brand-title {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
   letter-spacing: 0.01em;
   color: var(--ri-text);
   white-space: nowrap;
-}
-
-.ri-brand-sub {
-  font-size: 11px;
-  color: var(--ri-text-dim);
-  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ri-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
+  flex-wrap: nowrap;
 }
 
 /* --- Segmented Controls & Selects --- */
@@ -2216,8 +2216,8 @@ const STYLES_CSS = `
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
 }
 
 .ri-seg-group {
@@ -2225,9 +2225,19 @@ const STYLES_CSS = `
   align-items: center;
   background: var(--ri-surface-2);
   border: 1px solid var(--ri-border);
-  border-radius: 11px;
+  border-radius: 10px;
   padding: 3px;
   gap: 2px;
+  min-width: 0;
+}
+
+.ri-seg-group.is-request {
+  flex: 1 1 auto;
+  max-width: 440px;
+}
+
+.ri-seg-group.is-modes {
+  flex: 0 0 auto;
 }
 
 .ri-seg-btn {
@@ -2237,14 +2247,16 @@ const STYLES_CSS = `
   color: var(--ri-text-sub);
   font-size: 12.5px;
   font-weight: 500;
-  padding: 6px 12px;
-  border-radius: 8px;
+  padding: 5px 11px;
+  border-radius: 7px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 5px;
   transition: background 140ms ease, color 140ms ease;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .ri-seg-btn:hover {
@@ -2266,14 +2278,18 @@ const STYLES_CSS = `
   color: var(--ri-text-sub);
   font-size: 12.5px;
   font-weight: 500;
-  padding: 6px 26px 6px 10px;
-  border-radius: 8px;
+  padding: 5px 24px 5px 10px;
+  border-radius: 7px;
   cursor: pointer;
-  max-width: 260px;
+  min-width: 0;
+  flex: 1 1 auto;
+  max-width: 280px;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
   background-image: linear-gradient(45deg, transparent 50%, var(--ri-text-dim) 50%),
                     linear-gradient(135deg, var(--ri-text-dim) 50%, transparent 50%);
-  background-position: calc(100% - 13px) 52%, calc(100% - 8px) 52%;
+  background-position: calc(100% - 12px) 52%, calc(100% - 7px) 52%;
   background-size: 5px 5px, 5px 5px;
   background-repeat: no-repeat;
 }
@@ -2295,16 +2311,17 @@ const STYLES_CSS = `
   border: 1px solid var(--ri-border);
   background: var(--ri-surface-2);
   color: var(--ri-text-sub);
-  height: 32px;
-  min-width: 32px;
-  padding: 0 9px;
-  border-radius: 9px;
+  height: 30px;
+  width: 30px;
+  padding: 0;
+  border-radius: 8px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
   font-size: 12.5px;
+  flex-shrink: 0;
+  white-space: nowrap;
   transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
@@ -2439,12 +2456,14 @@ const STYLES_CSS = `
   color: var(--ri-text);
   font-size: 12px;
   font-weight: 500;
-  padding: 6px 12px;
+  padding: 6px 11px;
   border-radius: 8px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: background 140ms ease, border-color 140ms ease;
 }
 
@@ -2675,11 +2694,10 @@ const STYLES_CSS = `
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   font-size: 12px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   color: var(--ri-text-dim);
   padding: 4px 2px 0;
 }
@@ -2687,7 +2705,19 @@ const STYLES_CSS = `
 .ri-section-title-left {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ri-section-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* --- Param Chips Grid --- */
@@ -2897,7 +2927,7 @@ const STYLES_CSS = `
 .ri-change-sign.is-mod { background: var(--ri-mod-bg); color: var(--ri-mod); }
 
 .ri-row-body {
-  padding: 10px 14px 14px 36px;
+  padding: 12px 14px 14px;
   border-top: 1px dashed var(--ri-border);
   background: var(--ri-code-bg);
 }
@@ -2906,8 +2936,9 @@ const STYLES_CSS = `
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  margin-bottom: 8px;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin-bottom: 10px;
 }
 
 .ri-mini-btn {
@@ -2915,13 +2946,17 @@ const STYLES_CSS = `
   border: 1px solid var(--ri-border);
   background: var(--ri-surface);
   color: var(--ri-text-sub);
-  font-size: 11px;
-  padding: 3px 8px;
-  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 9px;
+  border-radius: 7px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.25;
 }
 
 .ri-mini-btn:hover {
@@ -2933,8 +2968,8 @@ const STYLES_CSS = `
   margin: 0;
   white-space: pre-wrap;
   word-break: break-word;
-  font-size: 12.5px;
-  line-height: 1.65;
+  font-size: 13.5px;
+  line-height: 1.75;
   color: var(--ri-text);
   font-family: inherit;
 }
@@ -2943,8 +2978,8 @@ const STYLES_CSS = `
   margin: 0;
   white-space: pre-wrap;
   word-break: break-word;
-  font-size: 12px;
-  line-height: 1.55;
+  font-size: 12.5px;
+  line-height: 1.6;
   color: var(--ri-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -3238,17 +3273,36 @@ const STYLES_CSS = `
   }
   .ri-header {
     padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
+    gap: 8px;
+  }
+  .ri-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .ri-seg-group.is-request,
+  .ri-seg-group.is-modes {
+    width: 100%;
+    max-width: none;
+  }
+  .ri-seg-group.is-modes .ri-seg-btn {
+    flex: 1;
+  }
+  .ri-select {
+    max-width: none;
+    flex: 1;
   }
   .ri-body {
     padding: 12px 12px calc(24px + env(safe-area-inset-bottom, 0px));
-  }
-  .ri-select {
-    max-width: 170px;
+    gap: 12px;
   }
   .ri-row-body {
-    padding: 10px 10px 12px 14px;
+    padding: 11px 12px 13px;
   }
   .ri-param-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .ri-theme-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
@@ -3362,10 +3416,10 @@ function renderRowBody(row, state) {
   const toolbarBtns = [];
   if (b.kind === 'text' || b.kind === 'json') {
     toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-copy-row="${escapeHtml(row.id)}"><i class="fa-regular fa-copy"></i> 复制</button>`);
-    toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-view-row="${escapeHtml(row.id)}"><i class="fa-solid fa-expand"></i> 全屏阅读</button>`);
+    toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-view-row="${escapeHtml(row.id)}"><i class="fa-solid fa-expand"></i> 全屏</button>`);
   }
   if (row.path) {
-    toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-reveal="${escapeHtml(row.path)}"><i class="fa-solid fa-code"></i> 在报文中定位</button>`);
+    toolbarBtns.push(`<button type="button" class="ri-mini-btn" data-ri-reveal="${escapeHtml(row.path)}"><i class="fa-solid fa-code"></i> 定位</button>`);
   }
   const bar = toolbarBtns.length > 0 ? `<div class="ri-row-body-bar">${toolbarBtns.join('')}</div>` : '';
 
@@ -3454,7 +3508,6 @@ function renderMessageCard(message, state) {
         <span class="ri-role-tag">
           <i class="fa-solid ${roleMeta.icon}"></i>
           <span>${escapeHtml(roleMeta.label)}</span>
-          <span class="ri-param-key" style="font-weight:400;">${escapeHtml(message.role)}</span>
         </span>
         <span class="ri-msg-meta">
           ${message.note ? `<span>${escapeHtml(message.note)}</span>` : ''}
@@ -3623,8 +3676,8 @@ function renderPayloadView({ http, endpoint, parameters, rawState, openNodes, he
 
   parts.push(`
     <div class="ri-section-title">
-      <span class="ri-section-title-left"><i class="fa-solid fa-network-wired"></i> 请求通道与地址</span>
-      <span class="ri-row-note">密钥字段已自动脱敏，可放心分享排查</span>
+      <span class="ri-section-title-left"><i class="fa-solid fa-network-wired"></i> 请求通道</span>
+      <span class="ri-row-note" style="white-space:nowrap;">密钥已自动脱敏</span>
     </div>
     <div class="ri-http-card">
       <div class="ri-http-line">
@@ -3691,12 +3744,12 @@ function renderPayloadView({ http, endpoint, parameters, rawState, openNodes, he
   parts.push(`
     <div class="ri-section-title">
       <span class="ri-section-title-left">
-        <i class="fa-solid fa-arrow-up-from-bracket"></i> 请求体报文 (JSON)
-        ${reqSearch ? `<span class="ri-badge is-accent">命中 ${formatCount(reqSearch.count)} 处</span>` : ''}
+        <i class="fa-solid fa-arrow-up-from-bracket"></i> 请求体 (JSON)
+        ${reqSearch ? `<span class="ri-badge is-accent">命中 ${formatCount(reqSearch.count)}</span>` : ''}
       </span>
-      <span style="display:inline-flex;gap:6px;">
-        <button type="button" class="ri-mini-btn" data-ri-raw-view="request"><i class="fa-solid fa-expand"></i> 查看完整报文</button>
-        <button type="button" class="ri-mini-btn" data-ri-raw-copy="request"><i class="fa-regular fa-copy"></i> 复制 JSON</button>
+      <span class="ri-section-actions">
+        <button type="button" class="ri-mini-btn" data-ri-raw-view="request"><i class="fa-solid fa-expand"></i> 全文</button>
+        <button type="button" class="ri-mini-btn" data-ri-raw-copy="request"><i class="fa-regular fa-copy"></i> 复制</button>
       </span>
     </div>
     <div class="ri-json-card">
@@ -3708,17 +3761,17 @@ function renderPayloadView({ http, endpoint, parameters, rawState, openNodes, he
     const isSse = payload.responseRawKind === 'sse';
     const resObj = isSse ? parseSseEvents(payload.responseRaw) : parseJsonSafe(payload.responseRaw);
     const resSearch = needle ? searchJsonTree(resObj, needle) : null;
-    const sseHint = isSse && Array.isArray(resObj) ? ` · 流式事件流 (${formatCount(resObj.length)} 个分片)` : '';
+    const sseHint = isSse && Array.isArray(resObj) ? ` · ${formatCount(resObj.length)} 分片` : '';
 
     parts.push(`
       <div class="ri-section-title" style="margin-top:4px;">
         <span class="ri-section-title-left">
-          <i class="fa-solid fa-arrow-down-to-bracket"></i> 响应体报文${sseHint}
-          ${resSearch ? `<span class="ri-badge is-accent">命中 ${formatCount(resSearch.count)} 处</span>` : ''}
+          <i class="fa-solid fa-arrow-down-to-bracket"></i> 响应体${sseHint}
+          ${resSearch ? `<span class="ri-badge is-accent">命中 ${formatCount(resSearch.count)}</span>` : ''}
         </span>
-        <span style="display:inline-flex;gap:6px;">
-          <button type="button" class="ri-mini-btn" data-ri-raw-view="response"><i class="fa-solid fa-expand"></i> 查看完整响应</button>
-          <button type="button" class="ri-mini-btn" data-ri-raw-copy="response"><i class="fa-regular fa-copy"></i> 复制响应</button>
+        <span class="ri-section-actions">
+          <button type="button" class="ri-mini-btn" data-ri-raw-view="response"><i class="fa-solid fa-expand"></i> 全文</button>
+          <button type="button" class="ri-mini-btn" data-ri-raw-copy="response"><i class="fa-regular fa-copy"></i> 复制</button>
         </span>
       </div>
       <div class="ri-json-card">
@@ -4009,7 +4062,7 @@ function renderHeroDashboard(subj, outline) {
   }
 
   const expandBtn = state.mode !== 'payload'
-    ? `<button type="button" class="ri-mini-btn" data-ri-expand-all="1"><i class="fa-solid fa-up-right-and-down-left-from-center"></i> 展开/收起全部</button>`
+    ? `<button type="button" class="ri-mini-btn" data-ri-expand-all="1"><i class="fa-solid fa-up-right-and-down-left-from-center"></i> 展开/收起</button>`
     : '';
 
   return `
@@ -4221,6 +4274,7 @@ function buildSubbarHtml() {
           <button type="button" class="ri-pill-btn" data-ri-open-native="1">
             <i class="fa-solid fa-arrow-up-right-from-square"></i> 临时打开原版
           </button>
+          <span class="ri-row-note">构建 ${escapeHtml(typeof BUILD_HASH === 'string' ? BUILD_HASH : 'dev')}</span>
         </div>
       </div>
       ${inlineWarn ? '<div class="ri-row-note" style="margin-top:8px;">提示：当前请求含内联媒体，日志中以占位符存储，复制出的报文也会保留占位符。</div>' : ''}
@@ -4269,7 +4323,6 @@ function renderPanel() {
   const isPreview = state.selection.kind === 'preview';
   const selectedId = state.selection.kind === 'log' ? state.selection.id : '';
   const reversedEntries = [...state.entries].reverse();
-  const buildTag = typeof BUILD_HASH === 'string' ? BUILD_HASH : 'dev';
 
   overlayEl.innerHTML = `
     <div class="ri-shell" role="dialog" aria-modal="true" aria-label="请求查看器">
@@ -4277,22 +4330,19 @@ function renderPanel() {
         <div class="ri-header-row">
           <div class="ri-brand">
             <span class="ri-brand-icon"><i class="fa-solid fa-magnifying-glass-chart"></i></span>
-            <div>
-              <div class="ri-brand-title">请求查看器</div>
-              <div class="ri-brand-sub">TauriTavern 透视增强 · ${escapeHtml(buildTag)}</div>
-            </div>
+            <span class="ri-brand-title">请求查看器</span>
           </div>
           <div class="ri-actions">
-            <button type="button" class="ri-icon-btn${state.subbar === 'search' ? ' is-active' : ''}" data-ri-subbar="search" title="搜索内容">
+            <button type="button" class="ri-icon-btn${state.subbar === 'search' ? ' is-active' : ''}" data-ri-subbar="search" title="搜索">
               <i class="fa-solid fa-magnifying-glass"></i>
             </button>
-            <button type="button" class="ri-icon-btn${state.subbar === 'theme' ? ' is-active' : ''}" data-ri-subbar="theme" title="切换界面主题">
+            <button type="button" class="ri-icon-btn${state.subbar === 'theme' ? ' is-active' : ''}" data-ri-subbar="theme" title="主题外观">
               <i class="fa-solid fa-palette"></i>
             </button>
-            <button type="button" class="ri-icon-btn" data-ri-refresh="1" title="刷新并检查热更新">
+            <button type="button" class="ri-icon-btn" data-ri-refresh="1" title="刷新并检查更新">
               <i class="fa-solid fa-rotate"></i>
             </button>
-            <button type="button" class="ri-icon-btn${state.subbar === 'more' ? ' is-active' : ''}" data-ri-subbar="more" title="复制与设置">
+            <button type="button" class="ri-icon-btn${state.subbar === 'more' ? ' is-active' : ''}" data-ri-subbar="more" title="更多操作">
               <i class="fa-solid fa-ellipsis"></i>
             </button>
             <button type="button" class="ri-icon-btn is-close" data-ri-close="1" title="关闭 (Esc)">
@@ -4301,26 +4351,26 @@ function renderPanel() {
           </div>
         </div>
         <div class="ri-controls">
-          <div class="ri-seg-group" role="group" aria-label="选择请求">
+          <div class="ri-seg-group is-request" role="group" aria-label="选择请求">
             <button type="button" class="ri-seg-btn${isPreview ? ' is-active' : ''}" data-ri-select-preview="1">
-              <i class="fa-solid fa-eye"></i> 预览下一次
+              <i class="fa-solid fa-eye"></i> 预览
             </button>
             <select class="ri-select${!isPreview ? ' is-active' : ''}" data-ri-select-log="1" ${state.entries.length === 0 ? 'disabled' : ''}>
               <option value="" ${isPreview ? 'selected' : ''} disabled hidden>
-                ${state.entries.length === 0 ? '暂无已发送记录' : `已发送 (${state.entries.length})`}
+                ${state.entries.length === 0 ? '暂无历史记录' : `历史记录 (${state.entries.length})`}
               </option>
               ${reversedEntries.map((e) => `<option value="${e.id}" ${!isPreview && selectedId === e.id ? 'selected' : ''}>${escapeHtml(logLabel(e))}</option>`).join('')}
             </select>
           </div>
-          <div class="ri-seg-group" role="group" aria-label="切换视图">
+          <div class="ri-seg-group is-modes" role="group" aria-label="切换视图">
             <button type="button" class="ri-seg-btn${state.mode === 'structure' ? ' is-active' : ''}" data-ri-mode="structure">
-              <i class="fa-solid fa-diagram-project"></i> 提示词结构
+              <i class="fa-solid fa-diagram-project"></i> 结构
             </button>
             <button type="button" class="ri-seg-btn${state.mode === 'compare' ? ' is-active' : ''}" data-ri-mode="compare">
               <i class="fa-solid fa-code-compare"></i> 结构对比
             </button>
             <button type="button" class="ri-seg-btn${state.mode === 'payload' ? ' is-active' : ''}" data-ri-mode="payload">
-              <i class="fa-solid fa-code"></i> 参数与报文
+              <i class="fa-solid fa-code"></i> 报文
             </button>
           </div>
         </div>

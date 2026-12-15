@@ -311,7 +311,7 @@ function renderHeroDashboard(subj, outline) {
   }
 
   const expandBtn = state.mode !== 'payload'
-    ? `<button type="button" class="ri-mini-btn" data-ri-expand-all="1"><i class="fa-solid fa-up-right-and-down-left-from-center"></i> 展开/收起全部</button>`
+    ? `<button type="button" class="ri-mini-btn" data-ri-expand-all="1"><i class="fa-solid fa-up-right-and-down-left-from-center"></i> 展开/收起</button>`
     : '';
 
   return `
@@ -523,6 +523,7 @@ function buildSubbarHtml() {
           <button type="button" class="ri-pill-btn" data-ri-open-native="1">
             <i class="fa-solid fa-arrow-up-right-from-square"></i> 临时打开原版
           </button>
+          <span class="ri-row-note">构建 ${escapeHtml(typeof BUILD_HASH === 'string' ? BUILD_HASH : 'dev')}</span>
         </div>
       </div>
       ${inlineWarn ? '<div class="ri-row-note" style="margin-top:8px;">提示：当前请求含内联媒体，日志中以占位符存储，复制出的报文也会保留占位符。</div>' : ''}
@@ -571,7 +572,6 @@ function renderPanel() {
   const isPreview = state.selection.kind === 'preview';
   const selectedId = state.selection.kind === 'log' ? state.selection.id : '';
   const reversedEntries = [...state.entries].reverse();
-  const buildTag = typeof BUILD_HASH === 'string' ? BUILD_HASH : 'dev';
 
   overlayEl.innerHTML = `
     <div class="ri-shell" role="dialog" aria-modal="true" aria-label="请求查看器">
@@ -579,22 +579,19 @@ function renderPanel() {
         <div class="ri-header-row">
           <div class="ri-brand">
             <span class="ri-brand-icon"><i class="fa-solid fa-magnifying-glass-chart"></i></span>
-            <div>
-              <div class="ri-brand-title">请求查看器</div>
-              <div class="ri-brand-sub">TauriTavern 透视增强 · ${escapeHtml(buildTag)}</div>
-            </div>
+            <span class="ri-brand-title">请求查看器</span>
           </div>
           <div class="ri-actions">
-            <button type="button" class="ri-icon-btn${state.subbar === 'search' ? ' is-active' : ''}" data-ri-subbar="search" title="搜索内容">
+            <button type="button" class="ri-icon-btn${state.subbar === 'search' ? ' is-active' : ''}" data-ri-subbar="search" title="搜索">
               <i class="fa-solid fa-magnifying-glass"></i>
             </button>
-            <button type="button" class="ri-icon-btn${state.subbar === 'theme' ? ' is-active' : ''}" data-ri-subbar="theme" title="切换界面主题">
+            <button type="button" class="ri-icon-btn${state.subbar === 'theme' ? ' is-active' : ''}" data-ri-subbar="theme" title="主题外观">
               <i class="fa-solid fa-palette"></i>
             </button>
-            <button type="button" class="ri-icon-btn" data-ri-refresh="1" title="刷新并检查热更新">
+            <button type="button" class="ri-icon-btn" data-ri-refresh="1" title="刷新并检查更新">
               <i class="fa-solid fa-rotate"></i>
             </button>
-            <button type="button" class="ri-icon-btn${state.subbar === 'more' ? ' is-active' : ''}" data-ri-subbar="more" title="复制与设置">
+            <button type="button" class="ri-icon-btn${state.subbar === 'more' ? ' is-active' : ''}" data-ri-subbar="more" title="更多操作">
               <i class="fa-solid fa-ellipsis"></i>
             </button>
             <button type="button" class="ri-icon-btn is-close" data-ri-close="1" title="关闭 (Esc)">
@@ -603,26 +600,26 @@ function renderPanel() {
           </div>
         </div>
         <div class="ri-controls">
-          <div class="ri-seg-group" role="group" aria-label="选择请求">
+          <div class="ri-seg-group is-request" role="group" aria-label="选择请求">
             <button type="button" class="ri-seg-btn${isPreview ? ' is-active' : ''}" data-ri-select-preview="1">
-              <i class="fa-solid fa-eye"></i> 预览下一次
+              <i class="fa-solid fa-eye"></i> 预览
             </button>
             <select class="ri-select${!isPreview ? ' is-active' : ''}" data-ri-select-log="1" ${state.entries.length === 0 ? 'disabled' : ''}>
               <option value="" ${isPreview ? 'selected' : ''} disabled hidden>
-                ${state.entries.length === 0 ? '暂无已发送记录' : `已发送 (${state.entries.length})`}
+                ${state.entries.length === 0 ? '暂无历史记录' : `历史记录 (${state.entries.length})`}
               </option>
               ${reversedEntries.map((e) => `<option value="${e.id}" ${!isPreview && selectedId === e.id ? 'selected' : ''}>${escapeHtml(logLabel(e))}</option>`).join('')}
             </select>
           </div>
-          <div class="ri-seg-group" role="group" aria-label="切换视图">
+          <div class="ri-seg-group is-modes" role="group" aria-label="切换视图">
             <button type="button" class="ri-seg-btn${state.mode === 'structure' ? ' is-active' : ''}" data-ri-mode="structure">
-              <i class="fa-solid fa-diagram-project"></i> 提示词结构
+              <i class="fa-solid fa-diagram-project"></i> 结构
             </button>
             <button type="button" class="ri-seg-btn${state.mode === 'compare' ? ' is-active' : ''}" data-ri-mode="compare">
               <i class="fa-solid fa-code-compare"></i> 结构对比
             </button>
             <button type="button" class="ri-seg-btn${state.mode === 'payload' ? ' is-active' : ''}" data-ri-mode="payload">
-              <i class="fa-solid fa-code"></i> 参数与报文
+              <i class="fa-solid fa-code"></i> 报文
             </button>
           </div>
         </div>

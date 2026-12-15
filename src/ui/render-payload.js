@@ -77,8 +77,8 @@ export function renderPayloadView({ http, endpoint, parameters, rawState, openNo
 
   parts.push(`
     <div class="ri-section-title">
-      <span class="ri-section-title-left"><i class="fa-solid fa-network-wired"></i> 请求通道与地址</span>
-      <span class="ri-row-note">密钥字段已自动脱敏，可放心分享排查</span>
+      <span class="ri-section-title-left"><i class="fa-solid fa-network-wired"></i> 请求通道</span>
+      <span class="ri-row-note" style="white-space:nowrap;">密钥已自动脱敏</span>
     </div>
     <div class="ri-http-card">
       <div class="ri-http-line">
@@ -145,12 +145,12 @@ export function renderPayloadView({ http, endpoint, parameters, rawState, openNo
   parts.push(`
     <div class="ri-section-title">
       <span class="ri-section-title-left">
-        <i class="fa-solid fa-arrow-up-from-bracket"></i> 请求体报文 (JSON)
-        ${reqSearch ? `<span class="ri-badge is-accent">命中 ${formatCount(reqSearch.count)} 处</span>` : ''}
+        <i class="fa-solid fa-arrow-up-from-bracket"></i> 请求体 (JSON)
+        ${reqSearch ? `<span class="ri-badge is-accent">命中 ${formatCount(reqSearch.count)}</span>` : ''}
       </span>
-      <span style="display:inline-flex;gap:6px;">
-        <button type="button" class="ri-mini-btn" data-ri-raw-view="request"><i class="fa-solid fa-expand"></i> 查看完整报文</button>
-        <button type="button" class="ri-mini-btn" data-ri-raw-copy="request"><i class="fa-regular fa-copy"></i> 复制 JSON</button>
+      <span class="ri-section-actions">
+        <button type="button" class="ri-mini-btn" data-ri-raw-view="request"><i class="fa-solid fa-expand"></i> 全文</button>
+        <button type="button" class="ri-mini-btn" data-ri-raw-copy="request"><i class="fa-regular fa-copy"></i> 复制</button>
       </span>
     </div>
     <div class="ri-json-card">
@@ -162,17 +162,17 @@ export function renderPayloadView({ http, endpoint, parameters, rawState, openNo
     const isSse = payload.responseRawKind === 'sse';
     const resObj = isSse ? parseSseEvents(payload.responseRaw) : parseJsonSafe(payload.responseRaw);
     const resSearch = needle ? searchJsonTree(resObj, needle) : null;
-    const sseHint = isSse && Array.isArray(resObj) ? ` · 流式事件流 (${formatCount(resObj.length)} 个分片)` : '';
+    const sseHint = isSse && Array.isArray(resObj) ? ` · ${formatCount(resObj.length)} 分片` : '';
 
     parts.push(`
       <div class="ri-section-title" style="margin-top:4px;">
         <span class="ri-section-title-left">
-          <i class="fa-solid fa-arrow-down-to-bracket"></i> 响应体报文${sseHint}
-          ${resSearch ? `<span class="ri-badge is-accent">命中 ${formatCount(resSearch.count)} 处</span>` : ''}
+          <i class="fa-solid fa-arrow-down-to-bracket"></i> 响应体${sseHint}
+          ${resSearch ? `<span class="ri-badge is-accent">命中 ${formatCount(resSearch.count)}</span>` : ''}
         </span>
-        <span style="display:inline-flex;gap:6px;">
-          <button type="button" class="ri-mini-btn" data-ri-raw-view="response"><i class="fa-solid fa-expand"></i> 查看完整响应</button>
-          <button type="button" class="ri-mini-btn" data-ri-raw-copy="response"><i class="fa-regular fa-copy"></i> 复制响应</button>
+        <span class="ri-section-actions">
+          <button type="button" class="ri-mini-btn" data-ri-raw-view="response"><i class="fa-solid fa-expand"></i> 全文</button>
+          <button type="button" class="ri-mini-btn" data-ri-raw-copy="response"><i class="fa-regular fa-copy"></i> 复制</button>
         </span>
       </div>
       <div class="ri-json-card">
