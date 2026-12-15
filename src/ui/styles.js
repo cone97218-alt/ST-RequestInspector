@@ -535,7 +535,7 @@ export const STYLES_CSS = `
 .ri-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
   flex-shrink: 0;
   flex-wrap: nowrap;
 }
@@ -641,15 +641,15 @@ export const STYLES_CSS = `
   border: none !important;
   background: transparent;
   color: var(--ri-text-sub);
-  height: 34px !important;
-  width: 34px !important;
+  height: 36px !important;
+  width: 36px !important;
   padding: 0 !important;
   border-radius: 9px;
   cursor: pointer;
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  font-size: 14.5px !important;
+  font-size: 15px !important;
   flex-shrink: 0;
   white-space: nowrap !important;
   transition: background 140ms ease, color 140ms ease;

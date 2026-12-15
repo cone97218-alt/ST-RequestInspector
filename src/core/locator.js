@@ -1,4 +1,5 @@
-import { doc, host, notify } from '../host.js';
+import { doc, getDevApi, host, notify } from '../host.js';
+import { pieceName } from './format.js';
 
 function normalizeProbe(text) {
   return String(text || '').replace(/\s+/g, ' ').trim();
@@ -30,12 +31,31 @@ function findChatFloorByText(text) {
   return null;
 }
 
-export async function inspectRowSource(row) {
+function matchInAssembly(text, assembly) {
+  const probe = normalizeProbe(text);
+  if (!probe || probe.length < 6 || !assembly?.promptSources) return [];
+  const head = probe.slice(0, 80);
+  const hits = [];
+  for (const src of assembly.promptSources) {
+    for (const piece of (src.pieces || [])) {
+      const pNorm = normalizeProbe(piece.text);
+      if (!pNorm || pNorm.length < 6) continue;
+      const pHead = pNorm.slice(0, 80);
+      if (probe.includes(pHead) || pNorm.includes(head)) {
+        const info = pieceName(piece, assembly.promptNames);
+        hits.push({ piece, info });
+      }
+    }
+  }
+  return hits;
+}
+
+export async function inspectRowSource(row, cachedAssembly = null) {
   const meta = row?.sourceMeta || null;
   const text = row?.body?.kind === 'text' ? row.body.text : '';
   const result = {
     type: meta?.type || 'unknown',
-    typeLabel: '未标记来源（历史记录）',
+    typeLabel: '历史记录（未保存出处标签）',
     name: row?.name || '未命名段落',
     detail: row?.note || '',
     identifier: meta?.identifier || '',
@@ -43,6 +63,8 @@ export async function inspectRowSource(row) {
     depth: meta?.depth,
     path: row?.path || null,
     worldRef: null,
+    hint: '',
+    searchSnippet: normalizeProbe(text).slice(0, 28),
     canJumpChat: false,
     canJumpPrompt: false,
     canJumpWorld: false,
@@ -59,7 +81,47 @@ export async function inspectRowSource(row) {
     result.typeLabel = isWorld ? '世界书条目（World Info）' : '扩展注入提示词';
   }
 
-  // 如果来自世界书，或历史记录中尝试匹配最近激活的世界书条目
+  // 如果是历史记录（无 sourceMeta），自动借用当前预览的 promptSources 反查精确来源！
+  if (result.type === 'unknown' && text) {
+    let assembly = cachedAssembly;
+    if (!assembly) {
+      const dev = getDevApi();
+      if (dev?.requestInspector?.preview) {
+        try {
+          assembly = await dev.requestInspector.preview();
+        } catch {}
+      }
+    }
+    const hits = matchInAssembly(text, assembly);
+    if (hits.length > 0) {
+      const first = hits[0];
+      result.type = first.piece.type;
+      result.identifier = first.piece.identifier || '';
+      result.messageId = first.piece.messageId;
+      result.depth = first.piece.depth;
+      result.name = hits.length === 1
+        ? first.info.name
+        : `${first.info.name} 等 ${hits.length} 项合并`;
+      if (hits.length > 1) {
+        result.detail = `包含：${hits.slice(0, 5).map((h) => h.info.name).join('、')}${hits.length > 5 ? '…' : ''}`;
+      } else if (first.info.note) {
+        result.detail = first.info.note;
+      }
+
+      if (first.piece.type === 'chat') {
+        result.typeLabel = '聊天记录楼层（智能反查）';
+        result.canJumpChat = first.piece.messageId !== undefined;
+      } else if (first.piece.type === 'prompt') {
+        result.typeLabel = '预设条目（智能反查）';
+        result.canJumpPrompt = Boolean(first.piece.identifier);
+      } else {
+        const isWorld = String(first.piece.identifier || '').startsWith('customDepthWI') || first.info.name === '世界书';
+        result.typeLabel = isWorld ? '世界书条目（智能反查）' : '扩展注入提示词（智能反查）';
+      }
+    }
+  }
+
+  // 如果来自世界书或仍未定位，尝试匹配最近激活的世界书条目
   const wiApi = host.__TAURITAVERN__?.api?.worldInfo;
   if (wiApi && typeof wiApi.getLastActivation === 'function') {
     try {
@@ -82,7 +144,7 @@ export async function inspectRowSource(row) {
     } catch {}
   }
 
-  // 历史记录没有 sourceMeta 时，反查当前聊天楼层
+  // 仍未定位时，反查当前聊天楼层
   if (result.type === 'unknown' && text) {
     const floorId = findChatFloorByText(text);
     if (floorId !== null) {
@@ -96,6 +158,10 @@ export async function inspectRowSource(row) {
 
   if (result.type === 'prompt' && result.identifier) {
     result.canJumpPrompt = Boolean(getPromptManagerEl(result.identifier) || doc.getElementById('rightNavDrawerIcon'));
+  }
+
+  if (result.type === 'unknown') {
+    result.hint = 'TT 酒馆的历史日志仅保存原始报文，不保存来源标签；可切到顶部「预览」查看实时完整出处，或复制关键词在预设/世界书/扩展中搜索。';
   }
 
   return result;
@@ -150,7 +216,6 @@ export async function jumpToWorldEntry(worldRef) {
 
 export function jumpToPromptEntry(identifier) {
   if (!identifier) return false;
-  // 若预设抽屉未打开，尝试点开左侧第一个预设图标（#left-nav-panel / #ai-config-button）
   let item = getPromptManagerEl(identifier);
   if (!item) {
     const btn = doc.querySelector('#ai-config-button, .drawer-icon[data-target="left-nav-panel"]');

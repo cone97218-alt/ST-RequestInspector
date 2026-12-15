@@ -579,7 +579,10 @@ function buildSubmodalHtml() {
               ${info.depth !== undefined ? `<div class="ri-locator-item"><span class="ri-locator-k">注入深度</span><span class="ri-locator-v">深度 ${info.depth}</span></div>` : ''}
               ${info.path ? `<div class="ri-locator-item"><span class="ri-locator-k">报文路径</span><span class="ri-locator-v" style="font-family:monospace;">${escapeHtml(info.path)}</span></div>` : ''}
             </div>
+            ${info.hint ? `<div class="ri-row-note" style="line-height:1.6;">${escapeHtml(info.hint)}</div>` : ''}
             <div class="ri-locator-actions">
+              ${info.type === 'unknown' ? `<button type="button" class="ri-pill-btn" data-ri-jump="preview"><i class="fa-solid fa-eye"></i> 切到预览查出处</button>` : ''}
+              ${info.type === 'unknown' && info.searchSnippet ? `<button type="button" class="ri-pill-btn" data-ri-jump="copy-snippet"><i class="fa-regular fa-copy"></i> 复制特征词</button>` : ''}
               ${info.canJumpChat ? `<button type="button" class="ri-pill-btn" data-ri-jump="chat"><i class="fa-solid fa-comments"></i> 跳到聊天楼层</button>` : ''}
               ${info.canJumpWorld ? `<button type="button" class="ri-pill-btn" data-ri-jump="world"><i class="fa-solid fa-book"></i> 打开世界书条目</button>` : ''}
               ${info.canJumpPrompt ? `<button type="button" class="ri-pill-btn" data-ri-jump="prompt"><i class="fa-solid fa-sliders"></i> 定位到预设条目</button>` : ''}
@@ -783,7 +786,14 @@ function bindOverlayEvents() {
       const kind = jumpBtn.getAttribute('data-ri-jump');
       const info = state.locatorModal;
       state.locatorModal = null;
-      if (kind === 'payload' && info.path) {
+      if (kind === 'preview') {
+        state.selection = { kind: 'preview' };
+        state.pickedBaseKey = null;
+        void loadCurrentSubject();
+      } else if (kind === 'copy-snippet' && info.searchSnippet) {
+        void copyToClipboard(info.searchSnippet);
+        renderPanel();
+      } else if (kind === 'payload' && info.path) {
         const parts = info.path.split('/').filter(Boolean);
         let acc = '';
         state.openJsonNodes.add('req:$root');
@@ -808,7 +818,7 @@ function bindOverlayEvents() {
     if (locateBtn) {
       const row = state.rowLookup.get(locateBtn.getAttribute('data-ri-locate-row'));
       if (row) {
-        inspectRowSource(row).then((info) => {
+        inspectRowSource(row, previewMemory.latest?.kept || null).then((info) => {
           state.locatorModal = info;
           renderPanel();
         }).catch((err) => notify('error', `来源定位失败：${formatError(err)}`));

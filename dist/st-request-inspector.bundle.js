@@ -1,7 +1,7 @@
-// ST-RequestInspector Bundle | build 03a79e85 | 2026-12-15T23:19:45.284Z
+// ST-RequestInspector Bundle | build 0f42d17f | 2026-12-15T23:22:25.530Z
 (function () {
   'use strict';
-  const BUILD_HASH = '03a79e85';
+  const BUILD_HASH = '0f42d17f';
 
 // === src/constants.js ===
 const SCRIPT_ID = 'st-request-inspector';
@@ -1829,12 +1829,31 @@ function findChatFloorByText(text) {
   return null;
 }
 
-async function inspectRowSource(row) {
+function matchInAssembly(text, assembly) {
+  const probe = normalizeProbe(text);
+  if (!probe || probe.length < 6 || !assembly?.promptSources) return [];
+  const head = probe.slice(0, 80);
+  const hits = [];
+  for (const src of assembly.promptSources) {
+    for (const piece of (src.pieces || [])) {
+      const pNorm = normalizeProbe(piece.text);
+      if (!pNorm || pNorm.length < 6) continue;
+      const pHead = pNorm.slice(0, 80);
+      if (probe.includes(pHead) || pNorm.includes(head)) {
+        const info = pieceName(piece, assembly.promptNames);
+        hits.push({ piece, info });
+      }
+    }
+  }
+  return hits;
+}
+
+async function inspectRowSource(row, cachedAssembly = null) {
   const meta = row?.sourceMeta || null;
   const text = row?.body?.kind === 'text' ? row.body.text : '';
   const result = {
     type: meta?.type || 'unknown',
-    typeLabel: '未标记来源（历史记录）',
+    typeLabel: '历史记录（未保存出处标签）',
     name: row?.name || '未命名段落',
     detail: row?.note || '',
     identifier: meta?.identifier || '',
@@ -1842,6 +1861,8 @@ async function inspectRowSource(row) {
     depth: meta?.depth,
     path: row?.path || null,
     worldRef: null,
+    hint: '',
+    searchSnippet: normalizeProbe(text).slice(0, 28),
     canJumpChat: false,
     canJumpPrompt: false,
     canJumpWorld: false,
@@ -1858,7 +1879,47 @@ async function inspectRowSource(row) {
     result.typeLabel = isWorld ? '世界书条目（World Info）' : '扩展注入提示词';
   }
 
-  // 如果来自世界书，或历史记录中尝试匹配最近激活的世界书条目
+  // 如果是历史记录（无 sourceMeta），自动借用当前预览的 promptSources 反查精确来源！
+  if (result.type === 'unknown' && text) {
+    let assembly = cachedAssembly;
+    if (!assembly) {
+      const dev = getDevApi();
+      if (dev?.requestInspector?.preview) {
+        try {
+          assembly = await dev.requestInspector.preview();
+        } catch {}
+      }
+    }
+    const hits = matchInAssembly(text, assembly);
+    if (hits.length > 0) {
+      const first = hits[0];
+      result.type = first.piece.type;
+      result.identifier = first.piece.identifier || '';
+      result.messageId = first.piece.messageId;
+      result.depth = first.piece.depth;
+      result.name = hits.length === 1
+        ? first.info.name
+        : `${first.info.name} 等 ${hits.length} 项合并`;
+      if (hits.length > 1) {
+        result.detail = `包含：${hits.slice(0, 5).map((h) => h.info.name).join('、')}${hits.length > 5 ? '…' : ''}`;
+      } else if (first.info.note) {
+        result.detail = first.info.note;
+      }
+
+      if (first.piece.type === 'chat') {
+        result.typeLabel = '聊天记录楼层（智能反查）';
+        result.canJumpChat = first.piece.messageId !== undefined;
+      } else if (first.piece.type === 'prompt') {
+        result.typeLabel = '预设条目（智能反查）';
+        result.canJumpPrompt = Boolean(first.piece.identifier);
+      } else {
+        const isWorld = String(first.piece.identifier || '').startsWith('customDepthWI') || first.info.name === '世界书';
+        result.typeLabel = isWorld ? '世界书条目（智能反查）' : '扩展注入提示词（智能反查）';
+      }
+    }
+  }
+
+  // 如果来自世界书或仍未定位，尝试匹配最近激活的世界书条目
   const wiApi = host.__TAURITAVERN__?.api?.worldInfo;
   if (wiApi && typeof wiApi.getLastActivation === 'function') {
     try {
@@ -1881,7 +1942,7 @@ async function inspectRowSource(row) {
     } catch {}
   }
 
-  // 历史记录没有 sourceMeta 时，反查当前聊天楼层
+  // 仍未定位时，反查当前聊天楼层
   if (result.type === 'unknown' && text) {
     const floorId = findChatFloorByText(text);
     if (floorId !== null) {
@@ -1895,6 +1956,10 @@ async function inspectRowSource(row) {
 
   if (result.type === 'prompt' && result.identifier) {
     result.canJumpPrompt = Boolean(getPromptManagerEl(result.identifier) || doc.getElementById('rightNavDrawerIcon'));
+  }
+
+  if (result.type === 'unknown') {
+    result.hint = 'TT 酒馆的历史日志仅保存原始报文，不保存来源标签；可切到顶部「预览」查看实时完整出处，或复制关键词在预设/世界书/扩展中搜索。';
   }
 
   return result;
@@ -1949,7 +2014,6 @@ async function jumpToWorldEntry(worldRef) {
 
 function jumpToPromptEntry(identifier) {
   if (!identifier) return false;
-  // 若预设抽屉未打开，尝试点开左侧第一个预设图标（#left-nav-panel / #ai-config-button）
   let item = getPromptManagerEl(identifier);
   if (!item) {
     const btn = doc.querySelector('#ai-config-button, .drawer-icon[data-target="left-nav-panel"]');
@@ -2657,7 +2721,7 @@ const STYLES_CSS = `
 .ri-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
   flex-shrink: 0;
   flex-wrap: nowrap;
 }
@@ -2763,15 +2827,15 @@ const STYLES_CSS = `
   border: none !important;
   background: transparent;
   color: var(--ri-text-sub);
-  height: 34px !important;
-  width: 34px !important;
+  height: 36px !important;
+  width: 36px !important;
   padding: 0 !important;
   border-radius: 9px;
   cursor: pointer;
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  font-size: 14.5px !important;
+  font-size: 15px !important;
   flex-shrink: 0;
   white-space: nowrap !important;
   transition: background 140ms ease, color 140ms ease;
@@ -5139,7 +5203,10 @@ function buildSubmodalHtml() {
               ${info.depth !== undefined ? `<div class="ri-locator-item"><span class="ri-locator-k">注入深度</span><span class="ri-locator-v">深度 ${info.depth}</span></div>` : ''}
               ${info.path ? `<div class="ri-locator-item"><span class="ri-locator-k">报文路径</span><span class="ri-locator-v" style="font-family:monospace;">${escapeHtml(info.path)}</span></div>` : ''}
             </div>
+            ${info.hint ? `<div class="ri-row-note" style="line-height:1.6;">${escapeHtml(info.hint)}</div>` : ''}
             <div class="ri-locator-actions">
+              ${info.type === 'unknown' ? `<button type="button" class="ri-pill-btn" data-ri-jump="preview"><i class="fa-solid fa-eye"></i> 切到预览查出处</button>` : ''}
+              ${info.type === 'unknown' && info.searchSnippet ? `<button type="button" class="ri-pill-btn" data-ri-jump="copy-snippet"><i class="fa-regular fa-copy"></i> 复制特征词</button>` : ''}
               ${info.canJumpChat ? `<button type="button" class="ri-pill-btn" data-ri-jump="chat"><i class="fa-solid fa-comments"></i> 跳到聊天楼层</button>` : ''}
               ${info.canJumpWorld ? `<button type="button" class="ri-pill-btn" data-ri-jump="world"><i class="fa-solid fa-book"></i> 打开世界书条目</button>` : ''}
               ${info.canJumpPrompt ? `<button type="button" class="ri-pill-btn" data-ri-jump="prompt"><i class="fa-solid fa-sliders"></i> 定位到预设条目</button>` : ''}
@@ -5343,7 +5410,14 @@ function bindOverlayEvents() {
       const kind = jumpBtn.getAttribute('data-ri-jump');
       const info = state.locatorModal;
       state.locatorModal = null;
-      if (kind === 'payload' && info.path) {
+      if (kind === 'preview') {
+        state.selection = { kind: 'preview' };
+        state.pickedBaseKey = null;
+        void loadCurrentSubject();
+      } else if (kind === 'copy-snippet' && info.searchSnippet) {
+        void copyToClipboard(info.searchSnippet);
+        renderPanel();
+      } else if (kind === 'payload' && info.path) {
         const parts = info.path.split('/').filter(Boolean);
         let acc = '';
         state.openJsonNodes.add('req:$root');
@@ -5368,7 +5442,7 @@ function bindOverlayEvents() {
     if (locateBtn) {
       const row = state.rowLookup.get(locateBtn.getAttribute('data-ri-locate-row'));
       if (row) {
-        inspectRowSource(row).then((info) => {
+        inspectRowSource(row, previewMemory.latest?.kept || null).then((info) => {
           state.locatorModal = info;
           renderPanel();
         }).catch((err) => notify('error', `来源定位失败：${formatError(err)}`));
